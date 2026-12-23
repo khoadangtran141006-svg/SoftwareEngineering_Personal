@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { SaveProductDto } from './dto/save-product.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
 
 @Injectable()
@@ -30,5 +31,17 @@ export class ProductsService {
     }
 
     return ProductResponseDto.from(product);
+  }
+
+  async create(data: SaveProductDto) {
+    return ProductResponseDto.from(await this.prisma.product.create({ data }));
+  }
+
+  async update(id: number, data: SaveProductDto) {
+    await this.findOne(id);
+    // Tăng version để giao dịch giữ kho đang chạy phải đọc lại tồn kho mới.
+    return ProductResponseDto.from(
+      await this.prisma.product.update({ where: { id }, data: { ...data, version: { increment: 1 } } }),
+    );
   }
 }

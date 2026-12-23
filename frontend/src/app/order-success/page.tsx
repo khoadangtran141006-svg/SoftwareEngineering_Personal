@@ -100,6 +100,17 @@ function OrderSuccessContent() {
           </div>
         )}
 
+        {order?.status === "PENDING" && (
+          <div className="mt-6 text-sm">
+            <p className="font-semibold">Vui lòng trả {formatPrice(order.total)} tại quầy (đọc mã {order.orderCode}).</p>
+            {process.env.NEXT_PUBLIC_BANK_ID && process.env.NEXT_PUBLIC_BANK_ACCOUNT && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="mx-auto mt-3 w-64" alt="Mã VietQR chuyển khoản"
+                src={`https://img.vietqr.io/image/${process.env.NEXT_PUBLIC_BANK_ID}-${process.env.NEXT_PUBLIC_BANK_ACCOUNT}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(order.orderCode)}`} />
+            )}
+          </div>
+        )}
+
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link href="/orders" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#d9c4b2] px-5 py-3.5 text-sm font-semibold text-[#704329] hover:bg-[#f8f1ea]">
             <ReceiptText size={17} /> Lịch sử đơn hàng <ArrowRight size={15} />

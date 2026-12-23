@@ -45,4 +45,7 @@ export class OrderItem {
 
   @Column({ type: 'jsonb', default: () => "'[]'" })
   toppings!: string[];
+
+  @Column({ type: 'varchar', length: 200, default: '' })
+  note!: string;
 }

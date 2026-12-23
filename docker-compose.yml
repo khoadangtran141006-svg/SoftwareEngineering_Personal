@@ -6,8 +6,6 @@ services:
       POSTGRES_DB: ${DB_NAME:-brewlite_db}
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-    ports:
-      - "5432:5432"
     volumes:
       - brewlite-data:/var/lib/postgresql/data
     healthcheck:
@@ -21,8 +19,10 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3001
-      NODE_ENV: ${NODE_ENV:-development}
-      ORDER_EXPIRY_MINUTES: ${ORDER_EXPIRY_MINUTES:-15}
+      NODE_ENV: ${NODE_ENV:-production}
+      ORDER_EXPIRY_MINUTES: ${ORDER_EXPIRY_MINUTES:-30}
+      MOCK_PAYMENTS: ${MOCK_PAYMENTS:-false}
+      MAX_UNPAID_ORDERS: ${MAX_UNPAID_ORDERS:-3}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -49,6 +49,9 @@ services:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        NEXT_PUBLIC_MOCK_PAYMENT: ${MOCK_PAYMENTS:-false}
+        NEXT_PUBLIC_BANK_ID: ${BANK_ID:-}
+        NEXT_PUBLIC_BANK_ACCOUNT: ${BANK_ACCOUNT:-}
     restart: unless-stopped
     ports:
       - "3000:3000"

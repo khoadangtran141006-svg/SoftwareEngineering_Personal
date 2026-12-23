@@ -8,6 +8,8 @@ import {
   IsPositive,
   IsOptional,
   IsString,
+  Max,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -23,7 +25,13 @@ export class CreateOrderItemDto {
 
   @IsInt()
   @IsPositive()
+  @Max(20)
   quantity: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
 
   @IsOptional()
   @IsArray()
@@ -35,6 +43,7 @@ export class CreateOrderItemDto {
 export class CreateOrderDto {
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(20)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];

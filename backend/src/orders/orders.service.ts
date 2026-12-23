@@ -8,6 +8,8 @@ import { DataSource, In, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Order } from './entities/order.entity.js';
+import { User } from '../users/entities/user.entity.js';
+import { Payment } from '../payments/entities/payment.entity.js';
 import { OrderItem } from './entities/order-item.entity.js';
 import { Product } from '../products/entities/product.entity.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
@@ -42,6 +44,13 @@ export class OrdersService {
 
   async createOrder(createOrderDto: CreateOrderDto, userId: number) {
     return this.dataSource.transaction(async (manager) => {
+      // Chống giữ kho: mỗi khách chỉ có tối đa vài đơn chưa thanh toán. Khóa dòng user để không lách bằng gửi đồng thời.
+      await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
+      const unpaid = await manager.count(Order, { where: { userId, status: In(CANCELLABLE_BY_CUSTOMER) } });
+      if (unpaid >= Number(process.env.MAX_UNPAID_ORDERS ?? 3)) {
+        throw new BadRequestException('Bạn đang có quá nhiều đơn chưa thanh toán. Hãy thanh toán hoặc hủy bớt.');
+      }
+
       let total = 0;
 
       const orderItems: Partial<OrderItem>[] = [];
@@ -74,6 +83,7 @@ export class OrdersService {
           quantity: item.quantity,
           lineTotal,
           toppings,
+          note: item.note?.trim() ?? '',
         });
       }
 
@@ -125,6 +135,41 @@ export class OrdersService {
       order: { createdAt: 'ASC', id: 'ASC' },
     });
     return orders.map(({ user, ...order }) => ({ ...order, customerName: user?.name ?? null }));
+  }
+
+  /** Đơn đang chờ thu tiền tại quầy. */
+  async findUnpaidForStaff() {
+    const orders = await this.orderRepository.find({
+      where: { status: In(CANCELLABLE_BY_CUSTOMER) },
+      relations: { items: { product: true }, user: true },
+      order: { createdAt: 'ASC' },
+    });
+    return orders.map(({ user, ...order }) => ({ ...order, customerName: user?.name ?? null }));
+  }
+
+  /** Nhân viên xác nhận ĐÃ NHẬN tiền (tiền mặt hoặc chuyển khoản). Khóa dòng đơn nên không thu hai lần. */
+  async confirmPayment(id: number, method: 'Tiền mặt' | 'Chuyển khoản') {
+    return this.dataSource.transaction(async (manager) => {
+      const order = await manager.findOne(Order, { where: { id }, lock: { mode: 'pessimistic_write' } });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+      if (!CANCELLABLE_BY_CUSTOMER.includes(order.status as OrderStatus)) {
+        throw new BadRequestException('Đơn hàng không ở trạng thái chờ thanh toán');
+      }
+      order.status = OrderStatus.PAID;
+      order.paymentMethod = method;
+      await manager.save(order);
+      if (order.userId) {
+        await manager.increment(User, { id: order.userId }, 'loyaltyPoints', this.promotions.loyaltyPoints(order.total));
+      }
+      await manager.save(Payment, manager.create(Payment, {
+        idempotencyKey: `counter-${order.id}`,
+        orderId: order.id,
+        method,
+        status: 'SUCCEEDED',
+        amount: order.total,
+      }));
+      return order;
+    });
   }
 
   /** Nhân viên cập nhật trạng thái đơn (theo state machine). */
@@ -200,6 +245,11 @@ export class OrdersService {
         for (const item of items) {
           await this.inventory.release(manager, item.productId, item.quantity);
         }
+      }
+
+      // Hủy đơn đã thanh toán: thu hồi điểm thưởng đã cộng (tiền hoàn do nhân viên trả lại khách).
+      if (next === OrderStatus.CANCELLED && order.status === OrderStatus.PAID && order.userId) {
+        await manager.decrement(User, { id: order.userId }, 'loyaltyPoints', this.promotions.loyaltyPoints(order.total));
       }
 
       order.status = next;
