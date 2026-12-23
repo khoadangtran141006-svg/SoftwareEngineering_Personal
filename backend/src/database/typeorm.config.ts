@@ -1,10 +1,11 @@
+import { OrderItemNote1798000000000 } from './migrations/1798000000000-order-item-note.js';
 import type { ConfigService } from '@nestjs/config';
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 import { InitialSchema1760000000000 } from './migrations/1760000000000-initial-schema.js';
 
 /** Danh sách migration của các bảng do TypeORM quản lý (bảng products do Prisma quản lý). */
-export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000];
+export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000];
 
 /**
  * Cấu hình kết nối TypeORM.

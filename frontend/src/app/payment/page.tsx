@@ -14,7 +14,7 @@ import {
   Smartphone,
   WalletCards,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/stores/cart-store";
 import { useOrdersStore } from "@/stores/orders-store";
@@ -39,6 +39,8 @@ function maskPhone(phone: string) {
   return phone.length >= 10 ? `${phone.slice(0, 3)}****${phone.slice(-3)}` : phone;
 }
 
+const MOCK = process.env.NEXT_PUBLIC_MOCK_PAYMENT === "true";
+
 const METHOD_LABEL = {
   qr: "QR Code",
   wallet: "Ví điện tử",
@@ -47,6 +49,9 @@ const METHOD_LABEL = {
 
 export default function PaymentPage() {
   const router = useRouter();
+
+  // Giữ nguyên key khi mất mạng để bấm lại không tạo giao dịch thứ hai.
+  const idemKey = useRef<string | null>(null);
 
   const clearCart = useCartStore((state) => state.clearCart);
 
@@ -129,6 +134,11 @@ export default function PaymentPage() {
       return;
     }
 
+    if (!MOCK) {
+      await submitPayment();
+      return;
+    }
+
     if (paymentMethod === "card") {
       const digits = cardNumber.replace(/\D/g, "");
       if (digits.length < 16 || digits.length > 19) {
@@ -179,7 +189,7 @@ export default function PaymentPage() {
         const orderResponse = await fetch(`${apiUrl}/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ items: cartItems.map((item) => ({ productId: item.id, size: item.size, quantity: item.quantity, toppings: item.toppings })), promotionCode: promoApplied?.code }),
+          body: JSON.stringify({ items: cartItems.map((item) => ({ productId: item.id, size: item.size, quantity: item.quantity, toppings: item.toppings, note: item.note })), promotionCode: promoApplied?.code }),
         });
         const result = await orderResponse.json();
         if (!orderResponse.ok) throw new Error(result.message ?? "Không thể tạo đơn hàng");
@@ -187,9 +197,15 @@ export default function PaymentPage() {
         setPendingOrder(order);
       }
       if (!order) throw new Error("Không thể tạo đơn hàng");
+      if (!MOCK) {
+        clearCart();
+        router.push(`/order-success?order=${order.orderCode}`);
+        return;
+      }
+      idemKey.current ??= crypto.randomUUID();
       const paymentResponse = await fetch(`${apiUrl}/payments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "Idempotency-Key": idemKey.current },
         body: JSON.stringify({
           orderId: order.id,
           method: METHOD_LABEL[paymentMethod],
@@ -201,6 +217,7 @@ export default function PaymentPage() {
         }),
       });
       const payment = await paymentResponse.json();
+      idemKey.current = null;
       if (!paymentResponse.ok) throw new Error(payment.message ?? "Thanh toán thất bại");
       if (payment.status !== "SUCCEEDED") throw new Error("Giao dịch bị từ chối. Hãy thử lại.");
       addOrder({ id: order.orderCode, createdAt: new Date().toISOString(), status: "PAID", paymentMethod: METHOD_LABEL[paymentMethod], items: cartItems.map((item) => ({ id: item.id, name: item.name, image: item.image, category: item.category, size: item.size, toppings: [...item.toppings], note: item.note, unitPrice: item.unitPrice, quantity: item.quantity })), totalQuantity, total: order.total });
@@ -474,6 +491,7 @@ export default function PaymentPage() {
                 {/* =================================================
                     PAYMENT METHODS
                 ================================================== */}
+                {MOCK && (<>
                 <div>
                   <p className="text-sm font-semibold text-[#3f2417]">
                     Phương thức thanh toán
@@ -631,6 +649,8 @@ export default function PaymentPage() {
                   </div>
                 </div>
 
+                </>)}
+                {!MOCK && <p className="text-sm">Đặt món trước, sau đó trả tiền mặt hoặc chuyển khoản tại quầy.</p>}
                 {/* =================================================
                     PAYMENT DETAIL
                 ================================================== */}

@@ -50,7 +50,7 @@ function getStatusInfo(status: OrderStatus) {
     case "PENDING":
       return {
         label: "Chờ thanh toán",
-        description: "Đơn hàng đang chờ thanh toán. Đơn sẽ tự hủy nếu quá 15 phút chưa thanh toán.",
+        description: "Đơn hàng đang chờ thanh toán. Đơn sẽ tự hủy nếu quá 30 phút chưa thanh toán.",
         icon: Clock3,
         className: "bg-[#fff4e6] text-[#a55d22] border-[#f1d7bb]",
       };
@@ -58,7 +58,7 @@ function getStatusInfo(status: OrderStatus) {
     case "PAYMENT_FAILED":
       return {
         label: "Thanh toán thất bại",
-        description: "Vui lòng thử lại thanh toán, hoặc hủy đơn. Đơn sẽ tự hủy nếu quá 15 phút chưa thanh toán.",
+        description: "Vui lòng thử lại thanh toán, hoặc hủy đơn. Đơn sẽ tự hủy nếu quá 30 phút chưa thanh toán.",
         icon: XCircle,
         className: "bg-[#fceeee] text-[#a33a3a] border-[#eccaca]",
       };

@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Req, Forbidden
 import type { Request } from 'express';
 
 import { CreateOrderDto } from './dto/create-order.dto.js';
+import { ConfirmPaymentDto } from './dto/confirm-payment.dto.js';
 import { OrdersService } from './orders.service.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
@@ -21,6 +22,20 @@ export class OrdersController {
   findActiveForStaff(@Req() request: Request & { user: { role: string } }) {
     this.assertStaff(request);
     return this.ordersService.findActiveForStaff();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('staff/unpaid')
+  findUnpaid(@Req() request: Request & { user: { role: string } }) {
+    this.assertStaff(request);
+    return this.ordersService.findUnpaidForStaff();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/confirm-payment')
+  confirmPayment(@Param('id', ParseIntPipe) id: number, @Body() body: ConfirmPaymentDto, @Req() request: Request & { user: { role: string } }) {
+    this.assertStaff(request);
+    return this.ordersService.confirmPayment(id, body.method);
   }
 
   @UseGuards(JwtAuthGuard)

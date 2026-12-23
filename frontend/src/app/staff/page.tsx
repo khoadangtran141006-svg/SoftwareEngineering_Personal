@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchMe, getToken, type AuthUser } from "@/services/auth";
 
 type StaffStatus = "PAID" | "PREPARING" | "READY";
@@ -14,7 +14,7 @@ type StaffOrder = {
   paymentMethod: string | null;
   createdAt: string;
   customerName: string | null;
-  items: Array<{ id: number; quantity: number; size: string; toppings: string[]; product?: { name: string } }>;
+  items: Array<{ id: number; quantity: number; size: string; toppings: string[]; product?: { name: string }; note?: string }>;
 };
 
 const COLUMNS: Array<{ status: StaffStatus; title: string; action: string; next: "PREPARING" | "READY" | "COMPLETED" }> = [
@@ -27,6 +27,15 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const formatPrice = (value: number) => `${value.toLocaleString("vi-VN")}đ`;
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 
+function beep() {
+  const audio = new AudioContext();
+  const tone = audio.createOscillator();
+  tone.connect(audio.destination);
+  tone.start();
+  tone.stop(audio.currentTime + 0.3);
+  tone.onended = () => void audio.close();
+}
+
 export default function StaffPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
@@ -35,6 +44,20 @@ export default function StaffPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 
+  const [unpaid, setUnpaid] = useState<StaffOrder[]>([]);
+  const seen = useRef<Set<number> | null>(null);
+
+  async function confirmPayment(order: StaffOrder, method: "Tiền mặt" | "Chuyển khoản") {
+    if (!window.confirm(`Đã nhận ${formatPrice(order.total)} (${method}) cho đơn ${order.orderCode}?`)) return;
+    const response = await fetch(`${API_URL}/orders/${order.id}/confirm-payment`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ method }),
+    });
+    if (!response.ok) setError((await response.json().catch(() => ({}))).message ?? "Không thể xác nhận");
+    await load();
+  }
+
   const load = useCallback(async () => {
     const token = getToken();
     if (!token) return;
@@ -42,6 +65,14 @@ export default function StaffPage() {
       const response = await fetch(`${API_URL}/orders/staff`, { headers: { Authorization: `Bearer ${token}` } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message ?? "Không thể tải danh sách đơn");
+      const unpaidRes = await fetch(`${API_URL}/orders/staff/unpaid`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!unpaidRes.ok) throw new Error("Không thể tải đơn chờ thu tiền");
+      const waiting: StaffOrder[] = await unpaidRes.json();
+      const ids = [...waiting, ...(payload as StaffOrder[])].map((o) => o.id);
+      // Kêu bíp khi có đơn mới (trình duyệt cần được bấm vào trang ít nhất một lần).
+      if (seen.current && ids.some((id) => !seen.current!.has(id))) beep();
+      seen.current = new Set(ids);
+      setUnpaid(waiting);
       setOrders(payload);
       setUpdatedAt(new Date());
       setError("");
@@ -134,6 +165,19 @@ export default function StaffPage() {
 
         {error && <p role="alert" className="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
 
+        <Link href="/staff/products" className="mb-4 inline-block font-semibold underline">Quản lý menu và tồn kho</Link>
+        <section className="mb-6 rounded-3xl border border-[#eadfd5] bg-white p-4">
+          <h2 className="mb-2 text-sm font-semibold uppercase">Chờ thu tiền ({unpaid.length})</h2>
+          {unpaid.map((order) => (
+            <div key={order.id} className="flex flex-wrap items-center gap-3 border-t border-[#eadfd5] py-2 text-sm">
+              <span className="flex-1">{order.orderCode} · {order.customerName ?? "Khách"} · {formatPrice(order.total)}</span>
+              <button type="button" className="rounded-lg border px-3 py-2" onClick={() => void confirmPayment(order, "Tiền mặt")}>Đã nhận tiền mặt</button>
+              <button type="button" className="rounded-lg border px-3 py-2" onClick={() => void confirmPayment(order, "Chuyển khoản")}>Đã nhận chuyển khoản</button>
+              <button type="button" className="rounded-lg border px-3 py-2 text-red-700" onClick={() => void changeStatus(order, "CANCELLED")}>Hủy</button>
+            </div>
+          ))}
+        </section>
+
         <div className="grid gap-6 lg:grid-cols-3">
           {COLUMNS.map((column) => {
             const columnOrders = orders.filter((order) => order.status === column.status);
@@ -162,6 +206,7 @@ export default function StaffPage() {
                           <li key={item.id}>
                             {`${item.quantity} × ${item.product?.name ?? "Món"} (${item.size})`}
                             {item.toppings?.length > 0 && <span className="text-[#704329]/60">{` + ${item.toppings.join(", ")}`}</span>}
+                            {item.note && <strong className="block text-[#a33a3a]">Ghi chú: {item.note}</strong>}
                           </li>
                         ))}
                       </ul>
