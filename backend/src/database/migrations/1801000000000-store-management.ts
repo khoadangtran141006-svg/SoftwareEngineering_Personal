@@ -5,7 +5,6 @@ export class StoreManagement1801000000000 implements MigrationInterface {
   async up(q: QueryRunner) {
     const sql = [
       `CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name varchar(80) NOT NULL UNIQUE, slug varchar(80) NOT NULL UNIQUE, is_active boolean NOT NULL DEFAULT true, sort_order integer NOT NULL DEFAULT 0)`,
-      `DO $$ BEGIN ALTER TABLE products ADD CONSTRAINT "FK_products_category" FOREIGN KEY ("categoryId") REFERENCES categories(id) ON DELETE SET NULL; EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
       `INSERT INTO categories(name,slug) VALUES ('Cà phê','coffee'),('Trà','tea'),('Trà sữa','milk-tea') ON CONFLICT DO NOTHING`,
       `UPDATE products SET "categoryId"=c.id FROM categories c WHERE products.category=c.slug AND products."categoryId" IS NULL`,
       `CREATE TABLE IF NOT EXISTS product_sizes (id SERIAL PRIMARY KEY, "productId" integer NOT NULL REFERENCES products(id) ON DELETE CASCADE, code varchar(12) NOT NULL, name varchar(40) NOT NULL, price integer NOT NULL CHECK(price>=0), is_active boolean NOT NULL DEFAULT true, UNIQUE("productId",code))`,
@@ -15,7 +14,7 @@ export class StoreManagement1801000000000 implements MigrationInterface {
       `CREATE TABLE IF NOT EXISTS product_toppings ("productId" integer NOT NULL REFERENCES products(id) ON DELETE CASCADE, "toppingId" integer NOT NULL REFERENCES toppings(id) ON DELETE CASCADE, PRIMARY KEY("productId","toppingId"))`,
       `INSERT INTO product_toppings SELECT p.id,t.id FROM products p CROSS JOIN toppings t ON CONFLICT DO NOTHING`,
       `CREATE TABLE IF NOT EXISTS promotions (id SERIAL PRIMARY KEY, code varchar(40) NOT NULL UNIQUE, discount_percent integer NOT NULL DEFAULT 0 CHECK(discount_percent BETWEEN 0 AND 100), discount_amount integer NOT NULL DEFAULT 0, starts_at timestamptz, ends_at timestamptz, is_active boolean NOT NULL DEFAULT true)`,
-      `INSERT INTO promotions(code,discount_percent) VALUES ('BREW10',10) ON CONFLICT DO NOTHING`,
+      `INSERT INTO promotions(code,discount_percent) VALUES ('BREW10',10) ON CONFLICT(code) DO UPDATE SET discount_percent=10,discount_amount=0,starts_at=NULL,ends_at=NULL,is_active=true`,
       `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS "productNameSnapshot" varchar(120)`,
       `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS "sizeNameSnapshot" varchar(40)`,
       `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS "unitPriceSnapshot" integer`,

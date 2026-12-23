@@ -39,7 +39,13 @@ describe('Migration TypeORM', () => {
       .map((entry) => entry.name)
       .sort();
     for (const dir of folders) {
-      await ds.query(readFileSync(join(root, dir, 'migration.sql'), 'utf8'));
+      const sql = readFileSync(join(root, dir, 'migration.sql'), 'utf8');
+      // node-postgres sends a parameterless query as a prepared statement; PostgreSQL rejects
+      // multiple commands in one prepared statement. Prisma migrations here are ordinary SQL,
+      // so execute each command in order, matching Prisma's migration behavior.
+      for (const statement of sql.split(';').map((part) => part.trim()).filter(Boolean)) {
+        await ds.query(statement);
+      }
     }
   }
 

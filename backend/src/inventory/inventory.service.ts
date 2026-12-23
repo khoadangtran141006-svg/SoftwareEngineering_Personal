@@ -51,7 +51,7 @@ export class InventoryService {
     const combined = new Map<number,{ingredientId:number;quantity:number;name:string;stock:number;average_cost:number}>();
     for(const row of [...rows,...toppingRows]){const existing=combined.get(row.ingredientId);combined.set(row.ingredientId,{...row,quantity:Number(row.quantity)+(existing?.quantity??0)});}
     for(const row of combined.values()) if(Number(row.stock)<row.quantity*cups) throw new BadRequestException(`Nguyên liệu ${row.name} không đủ tồn kho`);
-    for(const row of combined.values()){const amount=row.quantity*cups; await manager.query('UPDATE ingredients SET stock=stock-$2 WHERE id=$1',[row.ingredientId,amount]); await manager.query(`INSERT INTO stock_movements("ingredientId",kind,quantity,unit_cost,reference_type,reference_id) VALUES($1,'SALE',-$2,$3,'order',$4)`,[row.ingredientId,amount,row.average_cost,String(orderId)]);}
+    for(const row of combined.values()){const amount=row.quantity*cups; await manager.query('UPDATE ingredients SET stock=stock-$2::numeric WHERE id=$1',[row.ingredientId,amount]); await manager.query(`INSERT INTO stock_movements("ingredientId",kind,quantity,unit_cost,reference_type,reference_id) VALUES($1,'SALE',-$2::numeric,$3,'order',$4)`,[row.ingredientId,amount,row.average_cost,String(orderId)]);}
     return true;
   }
 
@@ -70,7 +70,7 @@ export class InventoryService {
 
   async releaseOrder(manager: EntityManager, orderId: number) {
     const moves = await manager.query(`SELECT "ingredientId",sum(-quantity) quantity,round(avg(unit_cost))::int unit_cost FROM stock_movements WHERE reference_type='order' AND reference_id=$1 AND kind='SALE' GROUP BY "ingredientId"`,[String(orderId)]);
-    for(const row of moves){ await manager.query('UPDATE ingredients SET stock=stock+$2 WHERE id=$1',[row.ingredientId,row.quantity]); await manager.query(`INSERT INTO stock_movements("ingredientId",kind,quantity,unit_cost,reference_type,reference_id) VALUES($1,'RETURN',$2,$3,'order',$4)`,[row.ingredientId,row.quantity,row.unit_cost,String(orderId)]); }
+    for(const row of moves){ await manager.query('UPDATE ingredients SET stock=stock+$2::numeric WHERE id=$1',[row.ingredientId,row.quantity]); await manager.query(`INSERT INTO stock_movements("ingredientId",kind,quantity,unit_cost,reference_type,reference_id) VALUES($1,'RETURN',$2::numeric,$3,'order',$4)`,[row.ingredientId,row.quantity,row.unit_cost,String(orderId)]); }
   }
 
   private insufficientStock(productName: string) {

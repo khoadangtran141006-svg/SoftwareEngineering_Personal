@@ -71,7 +71,7 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
     await ds.runMigrations();
 
     const state = new OrderStateService();
-    const promotions = new PromotionsService();
+    const promotions = new PromotionsService(ds);
     orders = new OrdersService(
       ds.getRepository(Order),
       ds.getRepository(OrderItem),
@@ -117,9 +117,36 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
     const ingredient=(await ds.query(`INSERT INTO ingredients(name,purchase_unit,usage_unit,conversion_factor,stock) VALUES('E2E coffee','kg','g',1000,5) RETURNING id`))[0];
     const recipe=(await ds.query(`INSERT INTO recipes("productId",size_code) VALUES($1,'*') RETURNING id`,[productId]))[0];
     await ds.query(`INSERT INTO recipe_items("recipeId","ingredientId",quantity) VALUES($1,$2,1)`,[recipe.id,ingredient.id]);
+    await ds.query(`INSERT INTO promotions(code,discount_percent) VALUES ('BREW10',10) ON CONFLICT(code) DO UPDATE SET discount_percent=10,discount_amount=0,is_active=true,starts_at=NULL,ends_at=NULL`);
   });
 
   describe('(a) State machine', () => {
+    it('trừ đúng lượng công thức theo size và hoàn lại đúng khi hủy đơn', async () => {
+      await ds.query(`DELETE FROM recipes WHERE "productId"=$1`, [productId]);
+      const ingredient = (await ds.query(`SELECT id FROM ingredients WHERE name='E2E coffee'`))[0];
+      const small = (await ds.query(`INSERT INTO recipes("productId",size_code) VALUES($1,'S') RETURNING id`, [productId]))[0];
+      const large = (await ds.query(`INSERT INTO recipes("productId",size_code) VALUES($1,'L') RETURNING id`, [productId]))[0];
+      await ds.query(`INSERT INTO recipe_items("recipeId","ingredientId",quantity) VALUES($1,$3,1),($2,$3,2)`, [small.id, large.id, ingredient.id]);
+      await ds.query(`UPDATE ingredients SET stock=10 WHERE id=$1`, [ingredient.id]);
+
+      await orders.createOrder({ items: [{ productId, size: 'L', quantity: 2, toppings: [] }] } as never, userId);
+      expect(Number((await ds.query(`SELECT stock FROM ingredients WHERE id=$1`, [ingredient.id]))[0].stock)).toBe(6);
+      const orderId = (await ds.query(`SELECT id FROM orders ORDER BY id DESC LIMIT 1`))[0].id;
+      await orders.updateStatus(orderId, OrderStatus.CANCELLED);
+      expect(Number((await ds.query(`SELECT stock FROM ingredients WHERE id=$1`, [ingredient.id]))[0].stock)).toBe(10);
+    });
+
+    it('từ chối đặt món khi nguyên liệu theo công thức không đủ', async () => {
+      await ds.query(`DELETE FROM recipes WHERE "productId"=$1`, [productId]);
+      const ingredient = (await ds.query(`SELECT id FROM ingredients WHERE name='E2E coffee'`))[0];
+      const recipe = (await ds.query(`INSERT INTO recipes("productId",size_code) VALUES($1,'M') RETURNING id`, [productId]))[0];
+      await ds.query(`INSERT INTO recipe_items("recipeId","ingredientId",quantity) VALUES($1,$2,3)`, [recipe.id, ingredient.id]);
+      await ds.query(`UPDATE ingredients SET stock=2 WHERE id=$1`, [ingredient.id]);
+      await expect(orders.createOrder({ items: [{ productId, size: 'M', quantity: 1, toppings: [] }] } as never, userId)).rejects.toBeInstanceOf(BadRequestException);
+      expect(Number((await ds.query(`SELECT stock FROM ingredients WHERE id=$1`, [ingredient.id]))[0].stock)).toBe(2);
+      expect(await ds.getRepository(Order).count()).toBe(0);
+    });
+
     it('chặn chuyển trạng thái không hợp lệ (PENDING → COMPLETED, PAID → PENDING)', async () => {
       const order = await newOrder();
       await expect(orders.updateStatus(order.id, OrderStatus.COMPLETED)).rejects.toBeInstanceOf(BadRequestException);
