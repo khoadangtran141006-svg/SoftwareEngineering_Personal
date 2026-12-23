@@ -21,14 +21,14 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard)
   @Post()
   create(@Body() body: SaveProductDto, @Req() req: { user: { role: string } }) {
-    if (req.user.role !== 'STAFF') throw new ForbiddenException('Chỉ nhân viên mới được sửa menu');
+    if (req.user.role !== 'OWNER') throw new ForbiddenException('Chỉ OWNER được sửa menu');
     return this.productsService.create(body);
   }
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() body: SaveProductDto, @Req() req: { user: { role: string } }) {
-    if (req.user.role !== 'STAFF') throw new ForbiddenException('Chỉ nhân viên mới được sửa menu');
+    if (req.user.role !== 'OWNER') throw new ForbiddenException('Chỉ OWNER được sửa menu');
     return this.productsService.update(id, body);
   }
 }

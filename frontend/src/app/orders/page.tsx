@@ -135,13 +135,13 @@ export default function OrdersPage() {
         if (!response.ok) throw new Error(payload.message ?? "Không thể tải lịch sử đơn hàng");
         if (stopped) return;
         setLoadError("");
-        setOrders(payload.map((order: { id: number; orderCode: string; status: OrderStatus; total: number; createdAt: string; paymentMethod: string | null; items: Array<{ id: number; quantity: number; size: string; lineTotal: number; toppings: string[]; product: { id: number; name: string; category: string; imageUrl: string } }> }) => ({
+        setOrders(payload.map((order: { id: number; orderCode: string; status: OrderStatus; total: number; createdAt: string; paymentMethod: string | null; items: Array<{ id: number; quantity: number; size: string; sizeNameSnapshot?:string; productNameSnapshot?:string|null; unitPriceSnapshot?:number|null; lineTotal: number; toppings: string[]; product: { id: number; name: string; category: string; imageUrl: string } }> }) => ({
           id: order.orderCode,
           dbId: order.id,
           createdAt: order.createdAt,
           status: order.status,
           paymentMethod: (["Ví điện tử", "Thẻ ngân hàng"] as const).find((method) => method === order.paymentMethod) ?? "QR Code",
-          items: order.items.map((item) => ({ id: item.id, name: item.product.name, image: item.product.imageUrl, category: item.product.category, size: item.size, toppings: item.toppings ?? [], note: "", unitPrice: Math.floor(item.lineTotal / item.quantity), quantity: item.quantity })),
+          items: order.items.map((item) => ({ id: item.id, name: item.productNameSnapshot ?? item.product.name, image: item.product.imageUrl, category: item.product.category, size: item.sizeNameSnapshot ?? item.size, toppings: item.toppings ?? [], note: "", unitPrice: item.unitPriceSnapshot ?? Math.floor(item.lineTotal / item.quantity), quantity: item.quantity })),
           totalQuantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
           total: order.total,
         })));

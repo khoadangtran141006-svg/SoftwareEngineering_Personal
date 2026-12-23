@@ -10,7 +10,8 @@ export async function getProducts(): Promise<Product[]> {
     throw new Error('Không thể tải danh sách sản phẩm');
   }
 
-  return response.json();
+  const rows = await response.json() as Product[];
+  return rows.map((product) => ({ ...product, imageUrl: product.imageUrl.startsWith('/uploads/') ? `${API_URL}${product.imageUrl}` : product.imageUrl }));
 }
 
 export async function getProductById(id: number): Promise<Product> {
@@ -24,5 +25,6 @@ export async function getProductById(id: number): Promise<Product> {
     throw new Error('Không thể tải thông tin sản phẩm');
   }
 
-  return response.json();
+  const product = await response.json() as Product;
+  return { ...product, imageUrl: product.imageUrl.startsWith('/uploads/') ? `${API_URL}${product.imageUrl}` : product.imageUrl };
 }

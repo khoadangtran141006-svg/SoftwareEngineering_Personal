@@ -39,6 +39,12 @@ describe('Authentication API (e2e)', () => {
       .expect({ id: 1, email: 'test@example.com' });
   });
 
+  it('does not allow public registration to choose OWNER or STAFF role', async () => {
+    await request(app.getHttpServer()).post('/auth/register')
+      .send({ name: 'Escalation', email: 'escalation@example.com', password: 'secret123', role: 'OWNER' })
+      .expect(400);
+  });
+
   it('validates email and password input', async () => {
     await request(app.getHttpServer()).post('/auth/register')
       .send({ name: 'T', email: 'not-an-email', password: 'x' })

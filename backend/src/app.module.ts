@@ -16,6 +16,7 @@ import { PromotionsModule } from './promotions/promotions.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { buildTypeOrmOptions } from './database/typeorm.config.js';
 import { THROTTLER_OPTIONS } from './security/security.js';
+import { AdminModule } from './admin/admin.module.js';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { THROTTLER_OPTIONS } from './security/security.js';
     InventoryModule,
     PromotionsModule,
     PrismaModule,
+    AdminModule,
   ],
 
   controllers: [AppController],

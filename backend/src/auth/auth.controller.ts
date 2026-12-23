@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { IsString, MinLength } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
@@ -18,6 +19,8 @@ import { AuthService } from './auth.service.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { AUTH_THROTTLE } from '../security/security.js';
+
+class ChangePasswordDto { @IsString() currentPassword!: string; @IsString() @MinLength(10) newPassword!: string; }
 
 @Controller('auth')
 export class AuthController {
@@ -41,6 +44,12 @@ export class AuthController {
   @Get('me')
   me(@Req() request: Request & { user: { id: number } }) {
     return this.authService.me(request.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  changePassword(@Body() body: ChangePasswordDto, @Req() request: Request & { user: { id: number } }) {
+    return this.authService.changePassword(request.user.id, body.currentPassword, body.newPassword);
   }
 
   @Throttle(AUTH_THROTTLE)

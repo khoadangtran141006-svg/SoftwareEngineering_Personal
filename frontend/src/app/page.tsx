@@ -1,4 +1,8 @@
+"use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getProducts } from "@/services/products";
+import type { Product } from "@/types/product";
 import {
   ArrowRight,
   Check,
@@ -13,36 +17,6 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-
-const featuredProducts = [
-  {
-    id: 1,
-    name: "Cà phê sữa",
-    description: "Đậm đà, thơm béo và cân bằng.",
-    price: "30.000đ",
-    image:
-      "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=85",
-    tag: "Bán chạy",
-  },
-  {
-    id: 2,
-    name: "Cà phê đen",
-    description: "Hương cà phê nguyên bản mạnh mẽ.",
-    price: "25.000đ",
-    image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85",
-    tag: "Classic",
-  },
-  {
-    id: 3,
-    name: "Bạc xỉu",
-    description: "Mềm mại, béo ngậy và dễ uống.",
-    price: "35.000đ",
-    image:
-      "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=900&q=85",
-    tag: "Được yêu thích",
-  },
-];
 
 const benefits = [
   {
@@ -62,28 +36,11 @@ const benefits = [
   },
 ];
 
-const categories = [
-  {
-    title: "Coffee",
-    subtitle: "Đậm đà & nguyên bản",
-    image:
-      "https://images.unsplash.com/photo-1498804103079-a6351b050096?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    title: "Tea",
-    subtitle: "Thanh mát mỗi ngày",
-    image:
-      "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    title: "Milk Tea",
-    subtitle: "Ngọt ngào & béo mịn",
-    image:
-      "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=1000&q=85",
-  },
-];
-
 export default function HomePage() {
+  const [products,setProducts]=useState<Product[]>([]);
+  useEffect(()=>{const timer=window.setTimeout(()=>void getProducts().then(setProducts).catch(()=>setProducts([])),0);return()=>window.clearTimeout(timer)},[]);
+  const featuredProducts=products.slice(0,3).map(product=>({id:product.id,name:product.name,description:product.description||product.categoryName||"Pha chế tại BrewLite",price:`${Number(product.price).toLocaleString("vi-VN")} ₫`,image:product.imageUrl,tag:product.categoryName||"BrewLite"}));
+  const categories=Array.from(new Map(products.map(p=>[p.categoryId??p.category,{title:p.categoryName??p.category,subtitle:"Khám phá các món trong danh mục",image:p.imageUrl}])).values());
   return (
     <main className="overflow-hidden bg-[#fcfaf7] text-[#241711]">
       {/* =========================================================
@@ -290,7 +247,7 @@ export default function HomePage() {
 
                   <div className="mt-5 flex items-center justify-between border-t border-[#f0e7df] pt-4">
                     <span className="text-xs font-medium text-[#a3948b]">
-                      Từ 25.000đ
+                      Từ {product.price}
                     </span>
 
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#5a321f] text-white transition-transform duration-300 group-hover:scale-110">

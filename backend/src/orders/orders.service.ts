@@ -42,11 +42,11 @@ export class OrdersService {
     private readonly orderState: OrderStateService,
   ) {}
 
-  async createOrder(createOrderDto: CreateOrderDto, userId: number) {
+  async createOrder(createOrderDto: CreateOrderDto, userId: number | null) {
     return this.dataSource.transaction(async (manager) => {
       // Chống giữ kho: mỗi khách chỉ có tối đa vài đơn chưa thanh toán. Khóa dòng user để không lách bằng gửi đồng thời.
-      await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
-      const unpaid = await manager.count(Order, { where: { userId, status: In(CANCELLABLE_BY_CUSTOMER) } });
+      if (userId !== null) await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
+      const unpaid = userId === null ? 0 : await manager.count(Order, { where: { userId, status: In(CANCELLABLE_BY_CUSTOMER) } });
       if (unpaid >= Number(process.env.MAX_UNPAID_ORDERS ?? 3)) {
         throw new BadRequestException('Bạn đang có quá nhiều đơn chưa thanh toán. Hãy thanh toán hoặc hủy bớt.');
       }
@@ -65,13 +65,14 @@ export class OrdersService {
             `Không tìm thấy sản phẩm có id ${item.productId}`,
           );
         }
+        if (!product.isActive) throw new BadRequestException(`Sản phẩm "${product.name}" hiện không bán`);
 
-        await this.inventory.reserve(manager, product, item.quantity);
-
-        const sizeExtra = this.getSizeExtra(item.size);
-
+        const sizeRow = (await manager.query('SELECT code,name,price FROM product_sizes WHERE "productId"=$1 AND code=$2 AND is_active=true',[product.id,item.size]))[0];
+        if (!sizeRow) throw new BadRequestException('Size không còn khả dụng');
         const toppings = item.toppings ?? [];
-        const unitPrice = product.price + sizeExtra + this.getToppingsExtra(toppings);
+        const toppingRows = toppings.length ? await manager.query('SELECT t.id,t.name,t.price FROM toppings t JOIN product_toppings pt ON pt."toppingId"=t.id WHERE pt."productId"=$1 AND t.name=ANY($2) AND t.is_active=true',[product.id,toppings]) : [];
+        if(toppingRows.length !== new Set(toppings).size) throw new BadRequestException('Topping không áp dụng cho món này');
+        const unitPrice = Number(sizeRow.price) + toppingRows.reduce((sum: number,t: {price:number})=>sum+Number(t.price),0);
 
         const lineTotal = unitPrice * item.quantity;
 
@@ -80,14 +81,18 @@ export class OrdersService {
         orderItems.push({
           productId: product.id,
           size: item.size,
+          productNameSnapshot: product.name,
+          sizeNameSnapshot: sizeRow.name,
+          unitPriceSnapshot: unitPrice,
           quantity: item.quantity,
           lineTotal,
           toppings,
+          toppingSnapshots: toppingRows.map((t: {name:string;price:number})=>({name:t.name,price:Number(t.price)})),
           note: item.note?.trim() ?? '',
         });
       }
 
-      const discount = this.promotions.discount(createOrderDto.promotionCode, total);
+      const discount = await this.promotions.discount(createOrderDto.promotionCode, total);
       total -= discount;
       const orderCode = this.generateOrderCode();
 
@@ -99,6 +104,8 @@ export class OrdersService {
       });
 
       const savedOrder = await manager.save(Order, order);
+
+      for (const item of orderItems) await this.inventory.reserveRecipe(manager, Number(item.productId), String(item.size), (item.toppings ?? []) as string[], Number(item.quantity), savedOrder.id);
 
       const itemsToSave = orderItems.map((item) =>
         manager.create(OrderItem, {
@@ -148,7 +155,7 @@ export class OrdersService {
   }
 
   /** Nhân viên xác nhận ĐÃ NHẬN tiền (tiền mặt hoặc chuyển khoản). Khóa dòng đơn nên không thu hai lần. */
-  async confirmPayment(id: number, method: 'Tiền mặt' | 'Chuyển khoản') {
+  async confirmPayment(id: number, method: 'Tiền mặt' | 'Chuyển khoản', actorId?:number) {
     return this.dataSource.transaction(async (manager) => {
       const order = await manager.findOne(Order, { where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
@@ -168,13 +175,14 @@ export class OrdersService {
         status: 'SUCCEEDED',
         amount: order.total,
       }));
+      await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId") VALUES('IN','ORDER',$1,$2,$3,$4)`,[order.total,`Thu đơn ${order.orderCode}`,method,actorId??null]);
       return order;
     });
   }
 
   /** Nhân viên cập nhật trạng thái đơn (theo state machine). */
-  async updateStatus(id: number, next: OrderStatus) {
-    return this.changeStatus(id, next);
+  async updateStatus(id: number, next: OrderStatus, actorId?:number) {
+    return this.changeStatus(id, next, {actorId});
   }
 
   /**
@@ -222,7 +230,7 @@ export class OrdersService {
   private async changeStatus(
     id: number,
     next: OrderStatus,
-    options: { ownerId?: number; allowedFrom?: OrderStatus[] } = {},
+    options: { ownerId?: number; allowedFrom?: OrderStatus[]; actorId?:number } = {},
   ) {
     return this.dataSource.transaction(async (manager) => {
       const order = await manager.findOne(Order, {
@@ -241,10 +249,7 @@ export class OrdersService {
 
       if (next === OrderStatus.CANCELLED) {
         // Đơn bị hủy thì trả lại số lượng đã giữ chỗ lúc tạo đơn.
-        const items = await manager.find(OrderItem, { where: { orderId: order.id } });
-        for (const item of items) {
-          await this.inventory.release(manager, item.productId, item.quantity);
-        }
+        await this.inventory.releaseOrder(manager, order.id);
       }
 
       // Hủy đơn đã thanh toán: thu hồi điểm thưởng đã cộng (tiền hoàn do nhân viên trả lại khách).
@@ -252,35 +257,13 @@ export class OrdersService {
         await manager.decrement(User, { id: order.userId }, 'loyaltyPoints', this.promotions.loyaltyPoints(order.total));
       }
 
+      const previousStatus=order.status;
+      if(next===OrderStatus.CANCELLED&&previousStatus===OrderStatus.PAID) await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId") VALUES('OUT','REFUND',$1,$2,$3,$4)`,[order.total,`Hoàn đơn ${order.orderCode}`,order.paymentMethod,options.actorId??null]);
       order.status = next;
-      return manager.save(order);
+      const saved=await manager.save(order);
+      if(options.actorId) await manager.query('INSERT INTO audit_logs("actorId",action,entity,"entityId",details) VALUES($1,$2,$3,$4,$5)',[options.actorId,next==='CANCELLED'?'CANCEL_ORDER':'UPDATE_ORDER_STATUS','ORDER',String(order.id),JSON.stringify({from:previousStatus,to:next})]);
+      return saved;
     });
-  }
-
-  private getSizeExtra(size: string): number {
-    switch (size) {
-      case 'S':
-        return 0;
-      case 'M':
-        return 5000;
-      case 'L':
-        return 10000;
-      default:
-        return 0;
-    }
-  }
-
-  private getToppingsExtra(toppings: string[]) {
-    const prices: Record<string, number> = {
-      'Trân châu': 5000,
-      'Kem cheese': 8000,
-      Espresso: 10000,
-    };
-    return toppings.reduce((total, topping) => {
-      const price = prices[topping];
-      if (price === undefined) throw new BadRequestException('Topping không hợp lệ');
-      return total + price;
-    }, 0);
   }
 
   private generateOrderCode(): string {

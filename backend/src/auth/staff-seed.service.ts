@@ -6,8 +6,7 @@ import { Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity.js';
 
 /**
- * Tạo sẵn một tài khoản STAFF (barista) để demo chuyển trạng thái đơn.
- * Chỉ chạy khi STAFF_EMAIL và STAFF_PASSWORD được khai báo trong .env.
+ * Khởi tạo OWNER đầu tiên. Không bao giờ nâng quyền hay ghi đè tài khoản đã tồn tại.
  */
 @Injectable()
 export class StaffSeedService implements OnApplicationBootstrap {
@@ -19,26 +18,23 @@ export class StaffSeedService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    const email = this.config.get<string>('STAFF_EMAIL')?.trim().toLowerCase();
-    const password = this.config.get<string>('STAFF_PASSWORD');
+    const email = this.config.get<string>('OWNER_EMAIL')?.trim().toLowerCase();
+    const password = this.config.get<string>('OWNER_PASSWORD');
     if (!email || !password) return;
 
     const existing = await this.users.findOne({ where: { email } });
     if (existing) {
-      if (existing.role !== 'STAFF') {
-        existing.role = 'STAFF';
-        await this.users.save(existing);
-      }
       return;
     }
     await this.users.save(
       this.users.create({
-        name: 'Barista',
+        name: this.config.get<string>('OWNER_NAME') ?? 'Chủ quán',
         email,
         passwordHash: await bcrypt.hash(password, 10),
-        role: 'STAFF',
+        role: 'OWNER',
+        mustChangePassword: false,
       }),
     );
-    this.logger.log(`Đã tạo tài khoản STAFF: ${email}`);
+    this.logger.log(`Đã khởi tạo tài khoản OWNER: ${email}`);
   }
 }

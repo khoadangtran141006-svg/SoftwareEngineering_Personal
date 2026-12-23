@@ -69,6 +69,7 @@ export class PaymentsService {
       await manager.save(order);
       if (charge.success) {
         await manager.increment(User, { id: userId }, 'loyaltyPoints', this.promotions.loyaltyPoints(order.total));
+        if (typeof manager.query === 'function') await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod") VALUES('IN','ORDER',$1,$2,$3)`,[order.total,`Thu đơn ${order.orderCode}`,dto.method]);
       }
       return manager.save(Payment, manager.create(Payment, {
         idempotencyKey: key,

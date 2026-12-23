@@ -78,3 +78,14 @@ Quay lại backend, đặt `FRONTEND_URL` bằng địa chỉ giao diện vừa 
 ## 8. Dọn dẹp
 
 Khi không còn dùng, xóa dịch vụ và cơ sở dữ liệu để tránh bị tính phí, và gỡ đường dẫn demo khỏi CV nếu đã tắt.
+# Backup BrewLite PostgreSQL
+
+Tạo backup custom-format của database bằng `scripts/backup-postgres.ps1`. Đưa lịch chạy script vào Windows Task Scheduler (ví dụ mỗi đêm), chọn thư mục backup nằm ngoài máy chạy Docker và đặt retention theo chính sách quán. Định kỳ thử phục hồi vào database riêng bằng `pg_restore --clean --if-exists`; một file backup chưa được thử phục hồi chưa chứng minh được khả năng khôi phục.
+
+## HTTPS
+
+Đặt frontend và API sau reverse proxy có TLS (Nginx, Caddy hoặc dịch vụ tương đương). Chỉ public cổng 443; không public PostgreSQL. Cấu hình `FRONTEND_URL`, `NEXT_PUBLIC_API_URL` và `TRUST_PROXY=1` đúng với hostname HTTPS. Bật chuyển hướng HTTP → HTTPS, gia hạn chứng chỉ tự động và chỉ cho phép proxy tin cậy chuyển tiếp header IP. Sau triển khai, kiểm tra đăng nhập, ảnh upload và API từ trình duyệt trên mạng ngoài.
+
+## Dữ liệu vận hành
+
+Sao lưu cả PostgreSQL và volume `brewlite-uploads`. Giữ bản sao ngoài máy chủ và kiểm tra phục hồi định kỳ. Không lưu file backup trong volume database duy nhất.

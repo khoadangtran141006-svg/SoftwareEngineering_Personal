@@ -14,7 +14,7 @@ type StaffOrder = {
   paymentMethod: string | null;
   createdAt: string;
   customerName: string | null;
-  items: Array<{ id: number; quantity: number; size: string; toppings: string[]; product?: { name: string }; note?: string }>;
+  items: Array<{ id: number; quantity: number; size: string; sizeNameSnapshot?: string; productNameSnapshot?:string|null; toppings: string[]; product?: { name: string }; note?: string }>;
 };
 
 const COLUMNS: Array<{ status: StaffStatus; title: string; action: string; next: "PREPARING" | "READY" | "COMPLETED" }> = [
@@ -43,6 +43,7 @@ export default function StaffPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [inventoryWarnings,setInventoryWarnings]=useState<{lowIngredients:Array<{id:number;name:string;stock:number;usage_unit:string}>;missingRecipes:Array<{id:number;name:string}>}>({lowIngredients:[],missingRecipes:[]});
 
   const [unpaid, setUnpaid] = useState<StaffOrder[]>([]);
   const seen = useRef<Set<number> | null>(null);
@@ -93,8 +94,10 @@ export default function StaffPage() {
     };
   }, []);
 
+  useEffect(()=>{if(user?.role!=='OWNER')return;const timer=window.setTimeout(()=>{void fetch(`${API_URL}/admin/dashboard`,{headers:{Authorization:`Bearer ${getToken()}`}}).then(r=>r.ok?r.json():null).then(data=>{if(data)setInventoryWarnings(data)}).catch(()=>undefined)},0);return()=>window.clearTimeout(timer)},[user]);
+
   useEffect(() => {
-    if (user?.role !== "STAFF") return;
+    if (user?.role !== "STAFF" && user?.role !== "OWNER") return;
     const initialLoad = window.setTimeout(() => void load(), 0);
     // Làm mới danh sách mỗi 10 giây khi tab đang hiển thị.
     const timer = window.setInterval(() => {
@@ -140,7 +143,7 @@ export default function StaffPage() {
     );
   }
 
-  if (user.role !== "STAFF") {
+  if (user.role !== "STAFF" && user.role !== "OWNER") {
     return <main className="min-h-screen bg-[#fcfaf7] p-10 text-[#3f2417]">Trang này chỉ dành cho nhân viên quầy.</main>;
   }
 
@@ -164,6 +167,8 @@ export default function StaffPage() {
         </div>
 
         {error && <p role="alert" className="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+
+        {user.role==='OWNER'&&(inventoryWarnings.lowIngredients.length>0||inventoryWarnings.missingRecipes.length>0)&&<section className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm"><h2 className="font-semibold">Cảnh báo kho</h2>{inventoryWarnings.lowIngredients.map(i=><p key={`low-${i.id}`}>Sắp hết: {i.name} ({i.stock} {i.usage_unit})</p>)}{inventoryWarnings.missingRecipes.map(p=><p key={`recipe-${p.id}`}>Chưa có công thức: {p.name} · đơn vẫn bán được, chưa trừ kho</p>)}</section>}
 
         <Link href="/staff/products" className="mb-4 inline-block font-semibold underline">Quản lý menu và tồn kho</Link>
         <section className="mb-6 rounded-3xl border border-[#eadfd5] bg-white p-4">
@@ -204,7 +209,7 @@ export default function StaffPage() {
                       <ul className="mt-3 space-y-1 text-sm">
                         {order.items.map((item) => (
                           <li key={item.id}>
-                            {`${item.quantity} × ${item.product?.name ?? "Món"} (${item.size})`}
+                            {`${item.quantity} × ${item.productNameSnapshot ?? item.product?.name ?? "Món"} (${item.sizeNameSnapshot ?? item.size})`}
                             {item.toppings?.length > 0 && <span className="text-[#704329]/60">{` + ${item.toppings.join(", ")}`}</span>}
                             {item.note && <strong className="block text-[#a33a3a]">Ghi chú: {item.note}</strong>}
                           </li>

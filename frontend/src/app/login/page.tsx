@@ -57,9 +57,9 @@ function LoginContent() {
     }
     setSubmitting(true);
     try {
-      await signIn(email.trim(), password);
+      const user = await signIn(email.trim(), password);
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/menu");
+      router.push(user.mustChangePassword ? "/staff" : next?.startsWith("/") && !next.startsWith("//") ? next : "/menu");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "\u0110\u0103ng nh\u1eadp th\u1ea5t b\u1ea1i");
     } finally {

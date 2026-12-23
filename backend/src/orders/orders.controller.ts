@@ -18,6 +18,13 @@ export class OrdersController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post('counter')
+  createCounterOrder(@Body() dto: CreateOrderDto, @Req() request: Request & { user: { id: number; role: string } }) {
+    this.assertStaff(request);
+    return this.ordersService.createOrder(dto, null);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get('staff')
   findActiveForStaff(@Req() request: Request & { user: { role: string } }) {
     this.assertStaff(request);
@@ -33,9 +40,9 @@ export class OrdersController {
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id/confirm-payment')
-  confirmPayment(@Param('id', ParseIntPipe) id: number, @Body() body: ConfirmPaymentDto, @Req() request: Request & { user: { role: string } }) {
+  confirmPayment(@Param('id', ParseIntPipe) id: number, @Body() body: ConfirmPaymentDto, @Req() request: Request & { user: { id:number; role: string } }) {
     this.assertStaff(request);
-    return this.ordersService.confirmPayment(id, body.method);
+    return this.ordersService.confirmPayment(id, body.method, request.user.id);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -52,12 +59,12 @@ export class OrdersController {
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id/status')
-  updateStatus(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateOrderStatusDto, @Req() request: Request & { user: { role: string } }) {
+  updateStatus(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateOrderStatusDto, @Req() request: Request & { user: { id:number; role: string } }) {
     this.assertStaff(request);
-    return this.ordersService.updateStatus(id, body.status);
+    return this.ordersService.updateStatus(id, body.status, request.user.id);
   }
 
   private assertStaff(request: { user: { role: string } }) {
-    if (request.user.role !== 'STAFF') throw new ForbiddenException('Chỉ nhân viên mới được thực hiện thao tác này');
+    if (!['STAFF', 'OWNER'].includes(request.user.role)) throw new ForbiddenException('Chỉ nhân viên được thực hiện thao tác này');
   }
 }

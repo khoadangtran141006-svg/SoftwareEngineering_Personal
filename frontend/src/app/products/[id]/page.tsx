@@ -24,9 +24,9 @@ type ProductPageProps = {
 };
 
 type SizeOption = {
-  id: "S" | "M" | "L";
+  id: string;
   label: string;
-  extraPrice: number;
+  price: number;
 };
 
 type ToppingOption = {
@@ -35,54 +35,18 @@ type ToppingOption = {
   price: number;
 };
 
-const sizeOptions: SizeOption[] = [
-  {
-    id: "S",
-    label: "S",
-    extraPrice: 0,
-  },
-  {
-    id: "M",
-    label: "M",
-    extraPrice: 5000,
-  },
-  {
-    id: "L",
-    label: "L",
-    extraPrice: 10000,
-  },
-];
-
-const toppingOptions: ToppingOption[] = [
-  {
-    id: "tran-chau",
-    name: "Trân châu",
-    price: 5000,
-  },
-  {
-    id: "kem-cheese",
-    name: "Kem cheese",
-    price: 8000,
-  },
-  {
-    id: "espresso",
-    name: "Espresso",
-    price: 10000,
-  },
-];
-
 function formatPrice(price: number) {
-  return `${price.toLocaleString("vi-VN")}đ`;
+  return `${price.toLocaleString("vi-VN")}Ä‘`;
 }
 
 function getCategoryName(category: Product["category"]) {
   const categoryMap: Record<Product["category"], string> = {
-    coffee: "Cà phê",
-    tea: "Trà",
-    "milk-tea": "Trà sữa",
+    coffee: "CÃ  phÃª",
+    tea: "TrÃ ",
+    "milk-tea": "TrÃ  sá»¯a",
   };
 
-  return categoryMap[category];
+  return categoryMap[category] ?? category;
 }
 
 export default function ProductDetailPage({
@@ -128,7 +92,7 @@ export default function ProductDetailPage({
         const productId = Number(id);
 
         if (!Number.isInteger(productId) || productId <= 0) {
-          throw new Error("ID sản phẩm không hợp lệ");
+          throw new Error("ID sáº£n pháº©m khÃ´ng há»£p lá»‡");
         }
 
         const data = await getProductById(productId);
@@ -138,7 +102,7 @@ export default function ProductDetailPage({
         if (error instanceof Error) {
           setError(error.message);
         } else {
-          setError("Không thể tải thông tin sản phẩm");
+          setError("KhÃ´ng thá»ƒ táº£i thÃ´ng tin sáº£n pháº©m");
         }
       } finally {
         setLoading(false);
@@ -152,13 +116,9 @@ export default function ProductDetailPage({
   // SIZE PRICE
   // =========================================================
 
-  const selectedSizeOption = useMemo(() => {
-    return (
-      sizeOptions.find(
-        (size) => size.id === selectedSize,
-      ) ?? sizeOptions[1]
-    );
-  }, [selectedSize]);
+  const sizeOptions: SizeOption[] = (product?.sizes ?? []).map(s => ({ id: s.code, label: s.name, price: s.price }));
+  const toppingOptions: ToppingOption[] = (product?.toppings ?? []).map(t => ({ id: String(t.id), name: t.name, price: t.price }));
+  const selectedSizeOption = sizeOptions.find(size => size.id === selectedSize) ?? sizeOptions[0];
 
   // =========================================================
   // TOPPING PRICE
@@ -173,7 +133,7 @@ export default function ProductDetailPage({
         (total, topping) => total + topping.price,
         0,
       );
-  }, [selectedToppings]);
+  }, [selectedToppings, toppingOptions]);
 
   // =========================================================
   // PRICE
@@ -182,8 +142,7 @@ export default function ProductDetailPage({
   const basePrice = product?.price ?? 0;
 
   const unitPrice =
-    basePrice +
-    selectedSizeOption.extraPrice +
+    (selectedSizeOption?.price ?? basePrice) +
     selectedToppingTotal;
 
   const totalPrice = unitPrice * quantity;
@@ -259,9 +218,9 @@ export default function ProductDetailPage({
     setQuantity(1);
     setStockNotice(
       result.added === 0
-        ? `Bạn đã thêm tối đa ${product.stock} sản phẩm còn lại vào giỏ hàng.`
+        ? `Báº¡n Ä‘Ã£ thÃªm tá»‘i Ä‘a ${product.stock} sáº£n pháº©m cÃ²n láº¡i vÃ o giá» hÃ ng.`
         : result.limited
-          ? `Chỉ còn ${product.stock} sản phẩm nên mình đã thêm ${result.added} sản phẩm vào giỏ.`
+          ? `Chá»‰ cÃ²n ${product.stock} sáº£n pháº©m nÃªn mÃ¬nh Ä‘Ã£ thÃªm ${result.added} sáº£n pháº©m vÃ o giá».`
           : "",
     );
 
@@ -297,7 +256,7 @@ export default function ProductDetailPage({
             />
 
             <p className="text-sm font-medium">
-              Đang tải sản phẩm...
+              Äang táº£i sáº£n pháº©m...
             </p>
           </div>
         </div>
@@ -323,12 +282,12 @@ export default function ProductDetailPage({
             </p>
 
             <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">
-              Không tìm thấy sản phẩm
+              KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m
             </h1>
 
             <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#704329]/60">
               {error ||
-                "Sản phẩm bạn đang tìm kiếm không tồn tại."}
+                "Sáº£n pháº©m báº¡n Ä‘ang tÃ¬m kiáº¿m khÃ´ng tá»“n táº¡i."}
             </p>
 
             <Link
@@ -336,7 +295,7 @@ export default function ProductDetailPage({
               className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-[#704329] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5f3824]"
             >
               <ArrowLeft size={16} />
-              Quay lại Menu
+              Quay láº¡i Menu
             </Link>
           </div>
         </div>
@@ -360,7 +319,7 @@ export default function ProductDetailPage({
             className="inline-flex items-center gap-2 text-xs font-semibold text-[#704329]/60 transition hover:text-[#704329]"
           >
             <ArrowLeft size={15} />
-            Quay lại Menu
+            Quay láº¡i Menu
           </Link>
         </div>
       </section>
@@ -394,7 +353,7 @@ export default function ProductDetailPage({
           <div className="rounded-[32px] border border-[#eadfd5] bg-white p-6 shadow-[0_18px_55px_rgba(63,36,23,0.08)] sm:p-8 lg:p-10">
             {/* CATEGORY */}
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b86f38]">
-              {getCategoryName(product.category)}
+              {product.categoryName ?? getCategoryName(product.category)}
             </p>
 
             {/* NAME */}
@@ -404,9 +363,9 @@ export default function ProductDetailPage({
 
             {/* DESCRIPTION */}
             <p className="mt-4 text-sm leading-7 text-[#704329]/60">
-              Thưởng thức {product.name.toLowerCase()} được pha chế
-              theo phong cách BrewLite, phù hợp cho những khoảnh
-              khắc thư giãn trong ngày.
+              ThÆ°á»Ÿng thá»©c {product.name.toLowerCase()} Ä‘Æ°á»£c pha cháº¿
+              theo phong cÃ¡ch BrewLite, phÃ¹ há»£p cho nhá»¯ng khoáº£nh
+              kháº¯c thÆ° giÃ£n trong ngÃ y.
             </p>
 
             {/* BASE PRICE */}
@@ -425,12 +384,12 @@ export default function ProductDetailPage({
               />
 
               {product.stock > 0
-                ? `Còn ${product.stock} sản phẩm${
+                ? `CÃ²n ${product.stock} sáº£n pháº©m${
                     quantityInCart(cartItems, product.id) > 0
-                      ? ` (đã có ${quantityInCart(cartItems, product.id)} trong giỏ)`
+                      ? ` (Ä‘Ã£ cÃ³ ${quantityInCart(cartItems, product.id)} trong giá»)`
                       : ""
                   }`
-                : "Hết hàng"}
+                : "Háº¿t hÃ ng"}
             </div>
 
             <div className="my-8 h-px bg-[#eadfd5]" />
@@ -443,11 +402,11 @@ export default function ProductDetailPage({
               <div>
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-[#3f2417]">
-                    Kích thước
+                    KÃ­ch thÆ°á»›c
                   </h2>
 
                   <span className="text-xs text-[#704329]/50">
-                    Chọn 1
+                    Chá»n 1
                   </span>
                 </div>
 
@@ -456,8 +415,7 @@ export default function ProductDetailPage({
                     const active =
                       selectedSize === size.id;
 
-                    const sizePrice =
-                      product.price + size.extraPrice;
+                    const sizePrice = size.price;
 
                     return (
                       <button
@@ -515,7 +473,7 @@ export default function ProductDetailPage({
                   </h2>
 
                   <span className="text-xs text-[#704329]/50">
-                    Có thể chọn nhiều
+                    CÃ³ thá»ƒ chá»n nhiá»u
                   </span>
                 </div>
 
@@ -583,11 +541,11 @@ export default function ProductDetailPage({
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-[#3f2417]">
-                  Ghi chú cho quán
+                  Ghi chÃº cho quÃ¡n
                 </h2>
 
                 <span className="text-xs text-[#704329]/45">
-                  Không bắt buộc
+                  KhÃ´ng báº¯t buá»™c
                 </span>
               </div>
 
@@ -599,7 +557,7 @@ export default function ProductDetailPage({
                   }
                   maxLength={200}
                   rows={3}
-                  placeholder="Ví dụ: Ít đá, 50% đường..."
+                  placeholder="VÃ­ dá»¥: Ãt Ä‘Ã¡, 50% Ä‘Æ°á»ng..."
                   className="w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-6 text-[#3f2417] outline-none placeholder:text-[#704329]/35"
                 />
 
@@ -619,11 +577,11 @@ export default function ProductDetailPage({
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-[#3f2417]">
-                  Số lượng
+                  Sá»‘ lÆ°á»£ng
                 </h2>
 
                 <p className="mt-1 text-xs text-[#704329]/50">
-                  Chọn số lượng bạn muốn đặt
+                  Chá»n sá»‘ lÆ°á»£ng báº¡n muá»‘n Ä‘áº·t
                 </p>
               </div>
 
@@ -632,7 +590,7 @@ export default function ProductDetailPage({
                   type="button"
                   onClick={decreaseQuantity}
                   disabled={quantity === 1}
-                  aria-label="Giảm số lượng"
+                  aria-label="Giáº£m sá»‘ lÆ°á»£ng"
                   className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadfd5] bg-white text-[#704329] transition hover:border-[#704329]/30 hover:bg-[#f8f1ea] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Minus size={17} />
@@ -646,7 +604,7 @@ export default function ProductDetailPage({
                   type="button"
                   onClick={increaseQuantity}
                   disabled={quantity >= product.stock - quantityInCart(cartItems, product.id)}
-                  aria-label="Tăng số lượng"
+                  aria-label="TÄƒng sá»‘ lÆ°á»£ng"
                   className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadfd5] bg-white text-[#704329] transition hover:border-[#704329]/30 hover:bg-[#f8f1ea] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Plus size={17} />
@@ -660,7 +618,7 @@ export default function ProductDetailPage({
             <div className="mt-8 border-t border-[#eadfd5] pt-6">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-[#704329]/65">
-                  Tổng cộng
+                  Tá»•ng cá»™ng
                 </span>
 
                 <span className="text-2xl font-bold tracking-[-0.03em] text-[#704329]">
@@ -685,7 +643,7 @@ export default function ProductDetailPage({
               {showAddedMessage ? (
                 <>
                   <Check size={20} />
-                  Đã thêm vào giỏ
+                  ÄÃ£ thÃªm vÃ o giá»
                 </>
               ) : isAddingToCart ? (
                 <>
@@ -693,12 +651,12 @@ export default function ProductDetailPage({
                     size={20}
                     className="animate-spin"
                   />
-                  Đang thêm...
+                  Äang thÃªm...
                 </>
               ) : (
                 <>
                   <ShoppingCart size={20} />
-                  Thêm vào giỏ hàng
+                  ThÃªm vÃ o giá» hÃ ng
                 </>
               )}
             </button>
@@ -710,7 +668,7 @@ export default function ProductDetailPage({
             )}
 
             <p className="mt-3 text-center text-xs text-[#704329]/45">
-              Bạn có thể thay đổi lựa chọn trong giỏ hàng.
+              Báº¡n cÃ³ thá»ƒ thay Ä‘á»•i lá»±a chá»n trong giá» hÃ ng.
             </p>
           </div>
         </div>

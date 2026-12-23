@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getProducts } from "@/services/products";
 import type { Product as ApiProduct } from "@/types/product";
 
-type Category = "Tất cả" | "Cà phê" | "Trà" | "Trà sữa";
+type Category = string;
 
 type Product = {
   id: number;
@@ -27,24 +27,10 @@ type Product = {
   image: string;
 };
 
-const categories: Category[] = [
-  "Tất cả",
-  "Cà phê",
-  "Trà",
-  "Trà sữa",
-];
-
-const categoryMap: Record<ApiProduct["category"], Category> = {
-  coffee: "Cà phê",
-  tea: "Trà",
-  "milk-tea": "Trà sữa",
-};
-
-const defaultDescriptions: Record<Category, string> = {
-  "Tất cả": "Thức uống được pha chế từ những nguyên liệu chọn lọc.",
-  "Cà phê": "Đậm đà, thơm béo và cân bằng.",
-  Trà: "Thanh mát, thơm nhẹ và sảng khoái.",
-  "Trà sữa": "Béo thơm, ngọt dịu và đầy cuốn hút.",
+const defaultDescriptions: Record<string, string> = {
+  coffee: "Đậm đà, thơm béo và cân bằng.",
+  tea: "Thanh mát, thơm nhẹ và sảng khoái.",
+  "milk-tea": "Béo thơm, ngọt dịu và đầy cuốn hút.",
 };
 
 function formatPrice(price: number) {
@@ -60,20 +46,21 @@ function normalizeText(value: string) {
 }
 
 function convertProduct(product: ApiProduct): Product {
-  const category = categoryMap[product.category];
+  const category = product.categoryName ?? product.category;
 
   return {
     id: product.id,
     name: product.name,
     category,
     price: product.price,
-    description: defaultDescriptions[category],
+    description: product.description || defaultDescriptions[product.category] || "Thức uống BrewLite được pha từ nguyên liệu chọn lọc.",
     image: product.imageUrl,
   };
 }
 
 export default function MenuPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<string[]>(["Tất cả"]);
   const [activeCategory, setActiveCategory] =
     useState<Category>("Tất cả");
 
@@ -89,7 +76,9 @@ export default function MenuPage() {
 
         const data = await getProducts();
 
-        setProducts(data.map(convertProduct));
+        const converted=data.map(convertProduct);
+        setProducts(converted);
+        setCategories(["Tất cả",...Array.from(new Set(converted.map(product=>product.category)))]);
       } catch {
         setError("Không thể tải menu. Vui lòng thử lại.");
       } finally {

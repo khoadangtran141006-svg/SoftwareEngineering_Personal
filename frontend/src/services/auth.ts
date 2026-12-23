@@ -1,7 +1,7 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const TOKEN_KEY = "brewlite-token";
 
-export type AuthUser = { id: number; name: string; email: string; role?: "CUSTOMER" | "STAFF"; loyaltyPoints?: number };
+export type AuthUser = { id: number; name: string; email: string; role?: "CUSTOMER" | "STAFF" | "OWNER"; loyaltyPoints?: number; mustChangePassword?: boolean };
 
 async function postAuth<T>(path: string, body: unknown): Promise<T> {
   let response: Response;

@@ -90,6 +90,8 @@ export class AuthService {
       );
     }
 
+    if (user.isActive === false) throw new UnauthorizedException('Tài khoản đã bị khóa');
+
     const payload = {
       sub: user.id,
       email: user.email,
@@ -108,6 +110,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         loyaltyPoints: user.loyaltyPoints,
+        mustChangePassword: user.mustChangePassword,
       },
     };
   }
@@ -121,7 +124,18 @@ export class AuthService {
       email: user.email,
       role: user.role,
       loyaltyPoints: user.loyaltyPoints,
+      mustChangePassword: user.mustChangePassword,
     };
+  }
+
+  async changePassword(userId: number, currentPassword: string, newPassword: string) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user || !user.isActive) throw new UnauthorizedException('Tài khoản không khả dụng');
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.mustChangePassword = false;
+    await this.userRepository.save(user);
+    return { message: 'Đổi mật khẩu thành công', mustChangePassword: false };
   }
 
   async forgotPassword(email: string) {

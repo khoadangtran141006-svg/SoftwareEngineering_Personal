@@ -58,7 +58,7 @@ describe('Orders API (e2e)', () => {
     await request(app.getHttpServer()).patch('/orders/3/status').send({ status: 'PREPARING' }).expect(403);
     orders.updateStatus.mockResolvedValue({ status: 'PREPARING' });
     await request(app.getHttpServer()).patch('/orders/3/status').set('x-test-role', 'STAFF').send({ status: 'PREPARING' }).expect(200);
-    expect(orders.updateStatus).toHaveBeenCalledWith(3, 'PREPARING');
+    expect(orders.updateStatus).toHaveBeenCalledWith(3, 'PREPARING', 7);
   });
 
   it('rejects invalid order bodies and lists account orders', async () => {
