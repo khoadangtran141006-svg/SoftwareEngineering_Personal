@@ -21,6 +21,11 @@ describe('Owner and staff permission API', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it('does not expose store-wide dashboard revenue to STAFF',async()=>{
+    await request(app.getHttpServer()).get('/admin/dashboard').set('x-test-role','STAFF').expect(403);
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('OWNER can read the permission matrix',async()=>{
     query.mockResolvedValue([{role:'STAFF',permission_key:'STAFF_SALES',enabled:true}]);
     await request(app.getHttpServer()).get('/admin/permissions').set('x-test-role','OWNER').expect(200).expect([{role:'STAFF',permission_key:'STAFF_SALES',enabled:true}]);

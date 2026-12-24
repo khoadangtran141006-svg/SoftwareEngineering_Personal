@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, QrCode, ShoppingBag } from "lucide-react";
 import { getCurrentUser, getToken } from "@/services/auth";
 import { ApiError, getErrorMessage } from "@/services/api-error";
+import { activateCustomerNotificationSound } from "@/services/customer-notification-sound";
 import { useCartStore } from "@/stores/cart-store";
 import { clearPendingOrder, readPendingOrder, savePendingOrder } from "@/services/pending-order";
 
@@ -134,6 +135,7 @@ export default function PaymentPage() {
     if (!getToken()) { router.push("/login?next=/payment"); return; }
     const user = getCurrentUser();
     if (!user || user.role !== "CUSTOMER") { router.push("/login?next=/payment"); return; }
+    void activateCustomerNotificationSound();
     setBusy(true);
     try {
       const config = await request<{ configured: true; sepayConfigured: boolean }>("/payments/vietqr/config", null);

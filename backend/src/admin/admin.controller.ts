@@ -3,26 +3,133 @@ import { DataSource } from 'typeorm';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import type { Request } from 'express';
 
+const DASHBOARD_PERIODS = ['today', 'week', 'month'] as const;
+type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
+
+const PAID_ORDER_REVENUE_CTE = `
+  WITH paid_orders AS (
+    SELECT c.order_id,
+      sum(CASE WHEN c.direction = 'IN' THEN c.amount ELSE -c.amount END)::bigint revenue
+    FROM cash_entries c
+    JOIN orders o ON o.id = c.order_id
+    WHERE c.created_at >= $1::timestamptz
+      AND c.created_at < $2::timestamptz
+      AND o.status IN ('PAID', 'PREPARING', 'READY', 'COMPLETED')
+      AND ((c.direction = 'IN' AND c.category = 'ORDER')
+        OR (c.direction = 'OUT' AND c.category = 'REFUND'))
+    GROUP BY c.order_id
+    HAVING bool_or(c.direction = 'IN' AND c.category = 'ORDER')
+  )
+`;
+
 @Controller('admin') @UseGuards(JwtAuthGuard)
 export class AdminController {
   constructor(private readonly db: DataSource) {}
   private role(req: Request & {user:{id:number;role:string}}, owner = false) { if (owner ? req.user.role !== 'OWNER' : !['OWNER','STAFF'].includes(req.user.role)) throw new ForbiddenException('Bạn không có quyền thực hiện thao tác này'); }
-  @Get('dashboard') async dashboard(@Req() req: Request & {user:{id:number;role:string}}, @Query('days') days='1') {
+  @Get('dashboard') async dashboard(@Req() req: Request & {user:{id:number;role:string}}, @Query('period') period: DashboardPeriod = 'today') {
     this.role(req,true);
-    if (!['1','7','30'].includes(days)) throw new BadRequestException('Khoảng thời gian không hợp lệ');
-    const [summary, previous, hourly, previousHourly, popular, channels, low, noRecipe] = await Promise.all([
-      this.db.query(`SELECT coalesce(sum(c.amount) FILTER(WHERE c.direction='IN' AND c.category='ORDER'),0)::bigint revenue,count(DISTINCT c.order_id) FILTER(WHERE c.direction='IN' AND c.category='ORDER')::int orders FROM cash_entries c JOIN orders o ON o.id=c.order_id WHERE c.created_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') - (($1::int-1)*interval '1 day') AND c.direction='IN' AND o.status NOT IN ('CANCELLED','PAYMENT_FAILED')`,[Number(days)]),
-      this.db.query(`SELECT coalesce(sum(c.amount) FILTER(WHERE c.direction='IN' AND c.category='ORDER'),0)::bigint revenue,count(DISTINCT c.order_id) FILTER(WHERE c.direction='IN' AND c.category='ORDER')::int orders FROM cash_entries c JOIN orders o ON o.id=c.order_id WHERE c.created_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') - (($1::int*2-1)*interval '1 day') AND c.created_at < (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') - (($1::int-1)*interval '1 day') AND c.direction='IN' AND c.category='ORDER' AND o.status NOT IN ('CANCELLED','PAYMENT_FAILED')`,[Number(days)]),
-      this.db.query(`SELECT extract(hour from c.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::int hour,sum(c.amount)::bigint revenue FROM cash_entries c JOIN orders o ON o.id=c.order_id WHERE c.created_at >= date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh' AND c.direction='IN' AND c.category='ORDER' AND o.status NOT IN ('CANCELLED','PAYMENT_FAILED') GROUP BY 1 ORDER BY 1`),
-      this.db.query(`SELECT extract(hour from c.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::int hour,sum(c.amount)::bigint revenue FROM cash_entries c JOIN orders o ON o.id=c.order_id WHERE c.created_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh')-interval '1 day' AND c.created_at < date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh' AND c.direction='IN' AND c.category='ORDER' AND o.status NOT IN ('CANCELLED','PAYMENT_FAILED') GROUP BY 1 ORDER BY 1`),
-      this.db.query(`SELECT coalesce(oi."productNameSnapshot",p.name) name,sum(oi.quantity)::int quantity FROM order_items oi JOIN orders o ON o.id=oi."orderId" LEFT JOIN products p ON p.id=oi."productId" WHERE o.status IN ('PAID','PREPARING','READY','COMPLETED') AND o."createdAt" >= (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') - (($1::int-1)*interval '1 day') GROUP BY 1 ORDER BY 2 DESC LIMIT 5`,[Number(days)]),
-      this.db.query(`SELECT o."salesChannel" channel,count(DISTINCT o.id)::int orders,coalesce(sum(c.amount),0)::bigint revenue FROM orders o JOIN cash_entries c ON c.order_id=o.id AND c.direction='IN' AND c.category='ORDER' WHERE o.status NOT IN ('CANCELLED','PAYMENT_FAILED') AND o."salesChannel" IN ('IN_STORE','ONLINE') AND o."createdAt" >= (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') - (($1::int-1)*interval '1 day') GROUP BY 1 ORDER BY 1`,[Number(days)]),
+    if (!DASHBOARD_PERIODS.includes(period)) throw new BadRequestException('Khoảng thời gian không hợp lệ');
+
+    const [window] = await this.db.query(`
+      WITH local_clock AS (
+        SELECT now() AT TIME ZONE 'Asia/Ho_Chi_Minh' AS local_now
+      ),
+      local_window AS (
+        SELECT local_now,
+          CASE $1::text
+            WHEN 'today' THEN date_trunc('day', local_now)
+            WHEN 'week' THEN date_trunc('week', local_now)
+            WHEN 'month' THEN date_trunc('month', local_now)
+          END AS starts_local,
+          CASE $1::text
+            WHEN 'today' THEN date_trunc('day', local_now) + interval '1 day'
+            WHEN 'week' THEN date_trunc('week', local_now) + interval '1 week'
+            WHEN 'month' THEN date_trunc('month', local_now) + interval '1 month'
+          END AS ends_local
+        FROM local_clock
+      )
+      SELECT starts_local AT TIME ZONE 'Asia/Ho_Chi_Minh' AS starts_at,
+        least(ends_local, local_now) AT TIME ZONE 'Asia/Ho_Chi_Minh' AS ends_at,
+        CASE WHEN $1::text = 'today' THEN 'hour' ELSE 'day' END AS bucket_unit
+      FROM local_window
+    `, [period]);
+    const parameters = [window.starts_at, window.ends_at];
+    const [summary, chart, popular, channels, costs, low, noRecipe] = await Promise.all([
+      this.db.query(`${PAID_ORDER_REVENUE_CTE}
+        SELECT coalesce(sum(revenue), 0)::bigint revenue, count(*)::int orders
+        FROM paid_orders`, parameters),
+      this.db.query(`
+        WITH local_window AS (
+          SELECT $1::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' AS starts_local,
+            $2::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' AS ends_local
+        ),
+        buckets AS (
+          SELECT generate_series(
+            date_trunc($3::text, starts_local),
+            date_trunc($3::text, ends_local),
+            CASE WHEN $3::text = 'hour' THEN interval '1 hour' ELSE interval '1 day' END
+          ) AS bucket
+          FROM local_window
+        ),
+        revenue_by_bucket AS (
+          SELECT date_trunc($3::text, c.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS bucket,
+            sum(CASE WHEN c.direction = 'IN' THEN c.amount ELSE -c.amount END)::bigint revenue
+          FROM cash_entries c
+          JOIN orders o ON o.id = c.order_id
+          WHERE c.created_at >= $1::timestamptz AND c.created_at < $2::timestamptz
+            AND o.status IN ('PAID', 'PREPARING', 'READY', 'COMPLETED')
+            AND ((c.direction = 'IN' AND c.category = 'ORDER')
+              OR (c.direction = 'OUT' AND c.category = 'REFUND'))
+          GROUP BY 1
+        )
+        SELECT to_char(b.bucket, CASE WHEN $3::text = 'hour' THEN 'HH24' ELSE 'YYYY-MM-DD' END) bucket,
+          coalesce(r.revenue, 0)::bigint revenue
+        FROM buckets b
+        LEFT JOIN revenue_by_bucket r ON r.bucket = b.bucket
+        ORDER BY b.bucket
+      `, [...parameters, window.bucket_unit]),
+      this.db.query(`${PAID_ORDER_REVENUE_CTE}
+        SELECT coalesce(oi."productNameSnapshot", p.name) name, sum(oi.quantity)::int quantity
+        FROM order_items oi
+        JOIN paid_orders po ON po.order_id = oi."orderId"
+        LEFT JOIN products p ON p.id = oi."productId"
+        GROUP BY 1
+        ORDER BY 2 DESC, 1
+        LIMIT 5`, parameters),
+      this.db.query(`${PAID_ORDER_REVENUE_CTE}
+        SELECT o."salesChannel" channel, count(*)::int orders, coalesce(sum(po.revenue), 0)::bigint revenue
+        FROM paid_orders po
+        JOIN orders o ON o.id = po.order_id
+        WHERE o."salesChannel" IN ('IN_STORE', 'ONLINE')
+        GROUP BY o."salesChannel"
+        ORDER BY o."salesChannel"`, parameters),
+      this.db.query(`${PAID_ORDER_REVENUE_CTE}
+        SELECT coalesce(sum(abs(sm.quantity) * sm.unit_cost), 0)::bigint cost
+        FROM stock_movements sm
+        JOIN paid_orders po ON sm.reference_id = po.order_id::text
+        WHERE sm.kind = 'SALE'`, parameters),
       this.db.query(`SELECT id,name,stock,warning_threshold,usage_unit FROM ingredients WHERE is_active AND stock<=warning_threshold ORDER BY name`),
       this.db.query(`SELECT p.id,p.name FROM products p WHERE p."isActive" AND NOT EXISTS(SELECT 1 FROM recipes r WHERE r."productId"=p.id AND r.is_active)`),
     ]);
-    const revenue=Number(summary[0].revenue), orders=Number(summary[0].orders);
-    const cogs=Number((await this.db.query(`SELECT coalesce(sum(abs(sm.quantity)*sm.unit_cost),0)::bigint cost FROM stock_movements sm JOIN orders o ON sm.reference_id=o.id::text WHERE sm.kind='SALE' AND o.status NOT IN ('CANCELLED','PAYMENT_FAILED') AND o."createdAt" >= (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') - (($1::int-1)*interval '1 day')`,[Number(days)]))[0].cost);
-    return { days:Number(days), revenue, orders, averageOrder:orders?Math.round(revenue/orders):0, grossProfit:revenue-cogs, previousRevenue:Number(previous[0].revenue), previousOrders:Number(previous[0].orders), hourly, previousHourly, popular, channels, lowIngredients:low, missingRecipes:noRecipe };
+    const revenue = Number(summary[0].revenue);
+    const orders = Number(summary[0].orders);
+    const cogs = Number(costs[0].cost);
+    return {
+      period,
+      revenue,
+      orders,
+      averageOrder: orders ? Math.round(revenue / orders) : 0,
+      grossProfit: revenue - cogs,
+      chart: chart.map((row: { bucket: string; revenue: number }) => ({ ...row, revenue: Number(row.revenue) })),
+      popular,
+      channels: channels.map((row: { channel: string; orders: number; revenue: number }) => ({
+        ...row,
+        orders: Number(row.orders),
+        revenue: Number(row.revenue),
+      })),
+      lowIngredients: low,
+      missingRecipes: noRecipe,
+    };
   }
   @Get('stock/overview') async stockOverview(@Req() req:Request & {user:{id:number;role:string}}) {
     this.role(req,true);
@@ -70,7 +177,7 @@ export class AdminController {
     this.role(req); await this.assertPermission(req, 'STAFF_SHIFT');
     const shift=(await this.db.query('SELECT * FROM register_shifts WHERE "staffId"=$1 ORDER BY id DESC LIMIT 1',[req.user.id]))[0];
     if(!shift)return {shift:null,orders:0,cash:0,transfer:0,expectedCash:0};
-    const rows=(await this.db.query(`SELECT count(DISTINCT order_id) FILTER(WHERE direction='IN')::int orders,coalesce(sum(amount) FILTER(WHERE direction='IN' AND "paymentMethod"='Tiền mặt'),0)-coalesce(sum(amount) FILTER(WHERE direction='OUT' AND "paymentMethod"='Tiền mặt'),0) cash,coalesce(sum(amount) FILTER(WHERE direction='IN' AND "paymentMethod"<>'Tiền mặt'),0)-coalesce(sum(amount) FILTER(WHERE direction='OUT' AND "paymentMethod"<>'Tiền mặt'),0) transfer,coalesce(sum(amount) FILTER(WHERE direction='IN' AND "paymentMethod"='Tiền mặt'),0)-coalesce(sum(amount) FILTER(WHERE direction='OUT' AND "paymentMethod"='Tiền mặt'),0)+$3::integer expected_cash FROM cash_entries WHERE "actorId"=$1 AND created_at >= $2 AND ($4::timestamptz IS NULL OR created_at < $4)`,[req.user.id,shift.opened_at,Number(shift.opening_cash),shift.closed_at]))[0];
+    const rows=(await this.db.query(`SELECT count(DISTINCT c.order_id) FILTER(WHERE c.direction='IN' AND c.category='ORDER' AND o.status IN ('PAID','PREPARING','READY','COMPLETED'))::int orders,coalesce(sum(c.amount) FILTER(WHERE c.direction='IN' AND c.category='ORDER' AND c."paymentMethod"='Tiền mặt'),0)-coalesce(sum(c.amount) FILTER(WHERE c.direction='OUT' AND c.category='REFUND' AND c."paymentMethod"='Tiền mặt'),0) cash,coalesce(sum(c.amount) FILTER(WHERE c.direction='IN' AND c.category='ORDER' AND c."paymentMethod"<>'Tiền mặt'),0)-coalesce(sum(c.amount) FILTER(WHERE c.direction='OUT' AND c.category='REFUND' AND c."paymentMethod"<>'Tiền mặt'),0) transfer,coalesce(sum(c.amount) FILTER(WHERE c.direction='IN' AND c.category='ORDER' AND c."paymentMethod"='Tiền mặt'),0)-coalesce(sum(c.amount) FILTER(WHERE c.direction='OUT' AND c.category='REFUND' AND c."paymentMethod"='Tiền mặt'),0)+$3::integer expected_cash FROM cash_entries c LEFT JOIN orders o ON o.id=c.order_id WHERE c."actorId"=$1 AND c.created_at >= $2 AND ($4::timestamptz IS NULL OR c.created_at < $4)`,[req.user.id,shift.opened_at,Number(shift.opening_cash),shift.closed_at]))[0];
     return {shift,orders:Number(rows.orders),cash:Number(rows.cash),transfer:Number(rows.transfer),expectedCash:Number(rows.expected_cash)};
   }
   @Get('orders.csv') @Header('Content-Type','text/csv; charset=utf-8') @Header('Content-Disposition','attachment; filename="bi-kaffee-orders.csv"') async ordersCsv(@Req() req:Request & {user:{id:number;role:string}},@Query('from') from?:string,@Query('to') to?:string,@Query('channel') channel?:string) {

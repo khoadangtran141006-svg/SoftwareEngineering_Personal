@@ -4,6 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getCurrentUser, getToken } from "@/services/auth";
 import { ApiError, getErrorMessage } from "@/services/api-error";
+import {
+  activateCustomerNotificationSound,
+  CUSTOMER_NOTIFICATION_SOUND_KEY,
+  isCustomerNotificationSoundEnabled,
+  playCustomerOrderNotificationSound,
+  setCustomerNotificationSoundEnabled,
+} from "@/services/customer-notification-sound";
 import { clearPendingOrder, readPendingOrder } from "@/services/pending-order";
 import { useCartStore } from "@/stores/cart-store";
 
@@ -28,14 +35,20 @@ export default function CustomerOrderWatcher() {
   const removePurchasedItems = useCartStore((state) => state.removePurchasedItems);
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const lastError = useRef("");
 
   useEffect(() => {
     const updateAccount = (event?: Event) => {
+      if (event instanceof StorageEvent && event.key === CUSTOMER_NOTIFICATION_SOUND_KEY) {
+        setSoundEnabled(isCustomerNotificationSoundEnabled());
+        return;
+      }
       if (event instanceof StorageEvent && !["bike-token", "bike-user", "brewlite-token", "brewlite-user"].includes(event.key ?? "")) return;
       const current = getCurrentUser();
       const nextId = current?.role === "CUSTOMER" ? current.id : null;
       setCustomerId(nextId);
+      setSoundEnabled(isCustomerNotificationSoundEnabled());
       setToast(null);
     };
     const timer = window.setTimeout(updateAccount, 0);
@@ -76,16 +89,23 @@ export default function CustomerOrderWatcher() {
 
         for (const order of orders) {
           const previousStatus = previous?.[String(order.id)];
-          if ((!previousStatus || previousStatus !== order.status) && (order.status === "PREPARING" || order.status === "READY")) {
-            const notificationId = `${order.id}:${order.status}`;
+          const status = order.status;
+          if (
+            (!previousStatus || previousStatus !== status) &&
+            (status === "PREPARING" || status === "READY" || status === "COMPLETED")
+          ) {
+            const notificationId = `${order.id}:${status}`;
             if (!notified[notificationId]) {
               notified[notificationId] = "true";
+              playCustomerOrderNotificationSound(status);
               nextToast = {
                 id: `${notificationId}:${Date.now()}`,
                 kind: "status",
-                message: order.status === "PREPARING"
+                message: status === "PREPARING"
                   ? "Quán đã nhận đơn, vui lòng đợi trong giây lát."
-                  : `Đồ uống của bạn đã có, vui lòng lại quầy và đọc mã đơn để lấy nước. Mã đơn: ${order.orderCode}`,
+                  : status === "READY"
+                    ? `Đồ uống của bạn đã có, vui lòng lại quầy và đọc mã đơn để lấy nước. Mã đơn: ${order.orderCode}`
+                    : "Bạn đã nhận đồ uống. Cảm ơn quý khách!",
               };
             }
           }
@@ -133,15 +153,32 @@ export default function CustomerOrderWatcher() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  if (!toast) return null;
+  if (customerId === null) return null;
+  const toggleSound = () => {
+    const enabled = !soundEnabled;
+    setSoundEnabled(enabled);
+    setCustomerNotificationSoundEnabled(enabled);
+    if (enabled) void activateCustomerNotificationSound();
+  };
+
   return (
-    <aside className="fixed bottom-4 right-4 z-[100] w-[min(24rem,calc(100vw-2rem))]" aria-live="polite">
-      <div role={toast.kind === "error" ? "alert" : "status"} className={`rounded-2xl border p-4 text-sm shadow-2xl ${toast.kind === "error" ? "border-red-300 bg-red-50 text-red-900" : "border-[#ffd339]/70 bg-[#202020] text-white"}`}>
-        <div className="flex items-start gap-3">
-          <p className="flex-1">{toast.message}</p>
-          <button type="button" aria-label="Đóng thông báo" onClick={() => setToast(null)} className="font-bold text-white/70 hover:text-white">×</button>
+    <aside className="fixed bottom-4 right-4 z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col items-end gap-2" aria-live="polite">
+      <button
+        type="button"
+        aria-pressed={soundEnabled}
+        onClick={toggleSound}
+        className="rounded-full border border-white/20 bg-[#202020] px-3 py-2 text-xs font-semibold text-white shadow-lg"
+      >
+        Âm thanh: {soundEnabled ? "Bật" : "Tắt"}
+      </button>
+      {toast && (
+        <div role={toast.kind === "error" ? "alert" : "status"} className={`w-full rounded-2xl border p-4 text-sm shadow-2xl ${toast.kind === "error" ? "border-red-300 bg-red-50 text-red-900" : "border-[#ffd339]/70 bg-[#202020] text-white"}`}>
+          <div className="flex items-start gap-3">
+            <p className="flex-1">{toast.message}</p>
+            <button type="button" aria-label="Đóng thông báo" onClick={() => setToast(null)} className="font-bold text-white/70 hover:text-white">×</button>
+          </div>
         </div>
-      </div>
+      )}
     </aside>
   );
 }
