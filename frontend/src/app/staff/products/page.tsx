@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getToken } from "@/services/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 type Category = { id: number; name: string; slug: string };
-type Product = { id: number; name: string; price: number; isActive: boolean; categoryId: number; imageUrl: string; description: string };
+type Product = { id: number; name: string; price: number; isActive: boolean; categoryId: number | null; imageUrl: string | null; description: string | null };
 type Topping = { id: number; name: string; price: number; is_active: boolean };
 type Promotion = { id: number; code: string; discount_percent: number; discount_amount: number; is_active: boolean };
 type Data = { categories: Category[]; products: Product[]; toppings: Topping[]; promotions: Promotion[] };
@@ -15,6 +15,9 @@ export default function MenuAdmin() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: "", categoryId: "", price: "", imageUrl: "", description: "" });
+  const [editingProductId, setEditingProductId] = useState<number | null>(null);
+  const formSectionRef = useRef<HTMLElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [size, setSize] = useState({ productId: "", code: "M", name: "Vừa", price: "" });
   const [topping, setTopping] = useState({ name: "", price: "" });
   const [promotion, setPromotion] = useState({ code: "", discountPercent: "10" });
@@ -44,21 +47,43 @@ export default function MenuAdmin() {
     if (!response.ok) throw new Error(result.message ?? "Không tải được ảnh");
     setForm((current) => ({ ...current, imageUrl: result.imageUrl }));
   }
+  function editProduct(product: Product) {
+    setEditingProductId(product.id);
+    setForm({
+      name: product.name,
+      categoryId: product.categoryId === null ? "" : String(product.categoryId),
+      price: String(product.price),
+      imageUrl: product.imageUrl ?? "",
+      description: product.description ?? "",
+    });
+    if (imageInputRef.current) imageInputRef.current.value = "";
+    setMsg(`Đang chỉnh sửa món: ${product.name}`);
+    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function cancelProductEdit() {
+    setEditingProductId(null);
+    setForm({ name: "", categoryId: "", price: "", imageUrl: "", description: "" });
+    if (imageInputRef.current) imageInputRef.current.value = "";
+    setMsg("Đã hủy chỉnh sửa món");
+  }
 
   return <main className="mx-auto max-w-6xl space-y-6 p-4 pb-28 sm:p-8">
     <header><h1 className="text-3xl font-semibold">Quản lý menu</h1><p role="status" aria-live="polite" className="mt-2 text-sm text-white/80">{msg}</p></header>
-    <section className="rounded-2xl border border-white/10 bg-[#202020] p-4"><h2 className="mb-3 text-lg font-semibold">Thêm món</h2><form onSubmit={async (event) => { event.preventDefault(); setBusy(true); try { await call("/admin/menu/products", { ...form, categoryId: Number(form.categoryId), price: Number(form.price) }); setMsg("Đã lưu món"); setForm({ ...form, name: "", price: "", imageUrl: "" }); await load(); } catch (error) { setMsg(error instanceof Error ? error.message : "Không lưu được món"); } finally { setBusy(false); } }} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <section ref={formSectionRef} className="scroll-mt-6 rounded-2xl border border-white/10 bg-[#202020] p-4"><h2 className="mb-3 text-lg font-semibold">{editingProductId === null ? "Thêm món" : "Chỉnh sửa món"}</h2><form onSubmit={async (event) => { event.preventDefault(); setBusy(true); try { const product = { ...form, categoryId: Number(form.categoryId), price: Number(form.price) }; if (editingProductId === null) { await call("/admin/menu/products", product); setMsg("Đã lưu món"); setForm({ ...form, name: "", price: "", imageUrl: "" }); } else { await call("/admin/menu/product-update", { ...product, productId: editingProductId }); setMsg("Đã cập nhật món"); setEditingProductId(null); setForm({ name: "", categoryId: "", price: "", imageUrl: "", description: "" }); if (imageInputRef.current) imageInputRef.current.value = ""; } await load(); } catch (error) { setMsg(error instanceof Error ? error.message : "Không lưu được món"); } finally { setBusy(false); } }} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <input required placeholder="Tên món" className="rounded-xl border border-white/20 bg-[#111] p-3 text-white" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
       <select required className="rounded-xl border border-white/20 p-3" value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })}><option value="">Chọn danh mục</option>{data?.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
       <input required type="number" min="0" step="1" placeholder="Giá cơ bản (VND)" className="rounded-xl border border-white/20 bg-[#111] p-3 text-white" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} />
       <input placeholder="Mô tả" className="rounded-xl border border-white/20 bg-[#111] p-3 text-white" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-      <label className="rounded-xl border border-white/20 p-3 text-sm">Ảnh món JPG/PNG/WebP, tối đa 5 MB<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full" onChange={(event) => void upload(event.target.files?.[0]).catch((error: unknown) => setMsg(error instanceof Error ? error.message : "Không tải được ảnh"))} /></label>
+      <label className="rounded-xl border border-white/20 p-3 text-sm">Ảnh món JPG/PNG/WebP, tối đa 5 MB<input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full" onChange={(event) => void upload(event.target.files?.[0]).catch((error: unknown) => setMsg(error instanceof Error ? error.message : "Không tải được ảnh"))} /></label>
       <input required placeholder="URL ảnh" className="rounded-xl border border-white/20 bg-[#111] p-3 text-white" value={form.imageUrl} onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} />
-      <button disabled={busy} className="rounded-xl bg-[#ffd339] p-3 font-semibold text-black disabled:opacity-60">Thêm món</button>
+      <div className="flex gap-2">
+        <button disabled={busy} className="flex-1 rounded-xl bg-[#ffd339] p-3 font-semibold text-black disabled:opacity-60">{editingProductId === null ? "Thêm món" : "Lưu thay đổi"}</button>
+        {editingProductId !== null && <button type="button" disabled={busy} onClick={cancelProductEdit} className="rounded-xl border border-white/20 px-4 py-3 disabled:opacity-60">Hủy</button>}
+      </div>
     </form></section>
 
     <section className="rounded-2xl border border-white/10 bg-[#202020] p-4"><h2 className="mb-3 text-lg font-semibold">Món đang có</h2><div className="grid gap-2 sm:grid-cols-2">{data?.products.map((product) => <article key={product.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 p-3"><div className="min-w-0 flex-1"><b>{product.name}</b><small className="block text-white/70">{product.price.toLocaleString("vi-VN")} ₫ · {product.isActive ? "Đang bán" : "Đã ẩn"}</small></div>
-      <button type="button" disabled={busy} onClick={async () => { const name = window.prompt("Tên món", product.name); if (!name) return; const raw = window.prompt("Giá size S (VND)", String(product.price)); if (raw === null) return; const price = Number(raw); if (!Number.isSafeInteger(price) || price < 0) { setMsg("Giá phải là số nguyên VND không âm"); return; } try { await call("/admin/menu/product-update", { productId: product.id, name, categoryId: product.categoryId, price, imageUrl: product.imageUrl, description: product.description }); setMsg("Đã cập nhật món"); await load(); } catch (error) { setMsg(error instanceof Error ? error.message : "Không cập nhật được món"); } }} className="rounded-lg border border-white/20 px-3 py-2">Sửa</button>
+      <button type="button" disabled={busy} onClick={() => editProduct(product)} className="rounded-lg border border-white/20 px-3 py-2">Sửa</button>
       <button type="button" disabled={busy} onClick={async () => { try { await call("/admin/menu/product-active", { productId: product.id, isActive: !product.isActive }); setMsg(product.isActive ? "Đã ẩn món" : "Đã hiện món"); await load(); } catch (error) { setMsg(error instanceof Error ? error.message : "Không cập nhật được món"); } }} className="rounded-lg border border-white/20 px-3 py-2">{product.isActive ? "Ẩn món" : "Hiện món"}</button>
       <button type="button" disabled={busy} onClick={() => void deleteItem(`/admin/menu/products/${product.id}`, `món ${product.name}`)} className="rounded-lg border border-[#ff5a54]/60 px-3 py-2 font-semibold text-[#ff8b85]">Xóa</button></article>)}</div></section>
 

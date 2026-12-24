@@ -4,12 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock3, QrCode, ShoppingBag } from "lucide-react";
 import { getToken } from "@/services/auth";
 import { ApiError, getErrorMessage } from "@/services/api-error";
+import { getProducts } from "@/services/products";
+import type { Product as ApiProduct } from "@/types/product";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const PENDING_KEY = "bike-counter-pending-vietqr-order";
-type Topping = { id: number; name: string; price: number };
-type Size = { code: string; name: string; price: number };
-type Product = { id: number; name: string; price: number; imageUrl: string; sizes: Size[]; toppings: Topping[] };
+type Product = ApiProduct & {
+  sizes: NonNullable<ApiProduct["sizes"]>;
+  toppings: NonNullable<ApiProduct["toppings"]>;
+};
 type Line = { productId: number; name: string; size: string; quantity: number; price: number; toppings: string[]; note: string };
 type PendingOrder = { id: number; orderCode: string; total: number };
 type PaymentInfo = { id: number; orderCode: string; status: string; total: number; paymentReference: string | null; expiresAt: string; expired: boolean; qrUrl: string | null };
@@ -41,7 +44,13 @@ export default function CounterPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void fetch(`${API}/products`).then(async (response) => { if (!response.ok) throw new Error("Không tải được menu."); setProducts(await response.json() as Product[]); }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Không tải được menu."));
+      void getProducts()
+        .then((rows) => setProducts(rows.map((product) => ({
+          ...product,
+          sizes: product.sizes ?? [],
+          toppings: product.toppings ?? [],
+        }))))
+        .catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Không tải được menu."));
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);

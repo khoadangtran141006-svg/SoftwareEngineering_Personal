@@ -340,6 +340,7 @@ export default function ProductDetailPage({
                   src={product.imageUrl}
                   alt={product.name}
                   fill
+                  unoptimized
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
                 />

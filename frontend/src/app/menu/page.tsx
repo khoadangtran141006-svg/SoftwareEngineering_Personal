@@ -332,6 +332,7 @@ export default function MenuPage() {
                     src={product.image}
                     alt={product.name}
                     fill
+                    unoptimized
                     sizes="(max-width: 768px) 90vw, 33vw"
                     className="object-cover transition duration-700 group-hover:scale-105"
                   />

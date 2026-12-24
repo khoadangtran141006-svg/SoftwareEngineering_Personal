@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { getProducts } from "@/services/products";
 import type { Product } from "@/types/product";
@@ -39,7 +40,7 @@ const benefits = [
 export default function HomePage() {
   const [products,setProducts]=useState<Product[]>([]);
   useEffect(()=>{const timer=window.setTimeout(()=>void getProducts().then(setProducts).catch(()=>setProducts([])),0);return()=>window.clearTimeout(timer)},[]);
-  const featuredProducts=products.slice(0,3).map(product=>({id:product.id,name:product.name,description:product.description||product.categoryName||"Pha chế tại Bi Kaffee",price:`${Number(product.price).toLocaleString("vi-VN")} ₫`,image:product.imageUrl,tag:product.categoryName||"Bi Kaffee"}));
+  const homeProducts=products.map(product=>({id:product.id,name:product.name,description:product.description||product.categoryName||"Pha chế tại Bi Kaffee",price:`${Number(product.price).toLocaleString("vi-VN")} ₫`,image:product.imageUrl,tag:product.categoryName||"Bi Kaffee"}));
   const categories=Array.from(new Map(products.map(p=>[p.categoryId??p.category,{title:p.categoryName??p.category,subtitle:"Khám phá các món trong danh mục",image:p.imageUrl}])).values());
   return (
     <main className="overflow-hidden bg-[#111111] text-[#f5f5f5]">
@@ -180,12 +181,11 @@ export default function HomePage() {
               </p>
 
               <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#f5f5f5] sm:text-5xl">
-                Món được yêu thích
+                Thức uống của Bi Kaffee
               </h2>
 
               <p className="mt-4 max-w-xl text-sm leading-6 text-[#c8c8c8] sm:text-base">
-                Những lựa chọn quen thuộc được Bi Kaffee chuẩn bị để bạn bắt
-                đầu một ngày thật dễ chịu.
+                Danh sách món đang bán được đồng bộ từ menu của quán.
               </p>
             </div>
 
@@ -202,18 +202,20 @@ export default function HomePage() {
           </div>
 
           <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {featuredProducts.map((product) => (
+            {homeProducts.map((product) => (
               <Link
                 href={`/products/${product.id}`}
                 key={product.id}
                 className="group overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_25px_60px_rgba(63,36,23,0.10)]"
               >
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                    style={{
-                      backgroundImage: `url('${product.image}')`,
-                    }}
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
 
                   <div className="absolute left-4 top-4 rounded-full bg-[#202020]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#ffd339] backdrop-blur-md">
