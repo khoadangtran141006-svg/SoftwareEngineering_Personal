@@ -16,6 +16,7 @@ import { OrderStatus } from '../src/orders/order-status.enum.js';
 import { OrdersService } from '../src/orders/orders.service.js';
 import { PaymentsService } from '../src/payments/payments.service.js';
 import { MockPaymentService } from '../src/payments/mock-payment.service.js';
+import { SepayWebhookService } from '../src/payments/sepay-webhook.service.js';
 import { TYPEORM_MIGRATIONS } from '../src/database/typeorm.config.js';
 
 /**
@@ -30,6 +31,9 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
   let ds: DataSource;
   let orders: OrdersService;
   let payments: PaymentsService;
+  let inventory: InventoryService;
+  let promotions: PromotionsService;
+  let sepay: SepayWebhookService;
   let chargeSpy: ReturnType<typeof vi.spyOn>;
   let userId: number;
   let productId: number;
@@ -41,7 +45,13 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
   }
   const pay = (orderId: number, key: string, declined = false) =>
     payments.pay(
-      { orderId, method: 'QR Code', token: declined ? 'decline' : 'approved' } as never,
+      { orderId, method: 'Thẻ ngân hàng', cardNumber: declined ? '4000000000000002' : '4242424242424242' } as never,
+      key,
+      userId,
+    );
+  const payWallet = (orderId: number, key: string, otp: string) =>
+    payments.pay(
+      { orderId, method: 'Ví điện tử', walletProvider: 'MoMo', walletPhone: '0912345678', otp } as never,
       key,
       userId,
     );
@@ -49,10 +59,6 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
   const pointsOf = async () => (await ds.getRepository(User).findOneByOrFail({ id: userId })).loyaltyPoints;
 
   beforeAll(async () => {
-    vi.stubEnv('MOCK_PAYMENTS', 'true');
-    vi.stubEnv('BANK_ID', 'MB');
-    vi.stubEnv('BANK_ACCOUNT', '0123456789');
-    vi.stubEnv('BANK_ACCOUNT_NAME', 'E2E TEST');
     ds = new DataSource({
       type: 'postgres',
       host: process.env.TEST_DB_HOST ?? 'localhost',
@@ -69,16 +75,18 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
     await ds.runMigrations();
 
     const state = new OrderStateService();
-    const promotions = new PromotionsService(ds);
+    promotions = new PromotionsService(ds);
+    inventory = new InventoryService();
     orders = new OrdersService(
       ds.getRepository(Order),
       ds.getRepository(OrderItem),
       ds.getRepository(Product),
       ds,
-      new InventoryService(),
+      inventory,
       promotions,
       state,
     );
+    sepay = new SepayWebhookService(ds, inventory, promotions);
     // Cổng thanh toán chậm (60ms) để các request song song thực sự chồng lên nhau, giống môi trường thật/CI.
     const gateway = new MockPaymentService();
     const realCharge = gateway.charge.bind(gateway);
@@ -98,10 +106,13 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
 
   afterAll(async () => {
     if (ds?.isInitialized) await ds.destroy();
-    vi.unstubAllEnvs();
   });
 
   beforeEach(async () => {
+    vi.stubEnv('MOCK_PAYMENTS', 'true');
+    vi.stubEnv('BANK_ID', 'MB');
+    vi.stubEnv('BANK_ACCOUNT', '0123456789');
+    vi.stubEnv('BANK_ACCOUNT_NAME', 'E2E TEST');
     chargeSpy.mockClear();
     await ds.query('TRUNCATE payments, order_items, orders, users, products, ingredients RESTART IDENTITY CASCADE');
     const user = await ds.getRepository(User).save(
@@ -117,6 +128,10 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
     const recipe=(await ds.query(`INSERT INTO recipes("productId",size_code) VALUES($1,'*') RETURNING id`,[productId]))[0];
     await ds.query(`INSERT INTO recipe_items("recipeId","ingredientId",quantity) VALUES($1,$2,1)`,[recipe.id,ingredient.id]);
     await ds.query(`INSERT INTO promotions(code,discount_percent) VALUES ('BREW10',10) ON CONFLICT(code) WHERE deleted_at IS NULL DO UPDATE SET discount_percent=10,discount_amount=0,is_active=true,starts_at=NULL,ends_at=NULL`);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('(a) State machine', () => {
@@ -206,11 +221,12 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
       expect(await pointsOf()).toBe(3);
     });
 
-    it('chỉ chấp nhận thanh toán VietQR, từ chối thẻ và ví', async () => {
-      const order = await newOrder(1);
-      await expect(payments.pay({ orderId: order.id, method: 'Thẻ ngân hàng', cardNumber: '4242424242424242' } as never, 'card', userId)).rejects.toBeInstanceOf(BadRequestException);
-      await expect(payments.pay({ orderId: order.id, method: 'Ví điện tử', walletProvider: 'MoMo', walletPhone: '0912345678', otp: '123456' } as never, 'wallet', userId)).rejects.toBeInstanceOf(BadRequestException);
-      expect(chargeSpy).not.toHaveBeenCalled();
+    it('ví điện tử: đúng OTP thì PAID, sai OTP thì PAYMENT_FAILED', async () => {
+      const ok = await newOrder(1);
+      expect((await payWallet(ok.id, 'w-1', '123456')).status).toBe('SUCCEEDED');
+      const bad = await newOrder(1);
+      expect((await payWallet(bad.id, 'w-2', '000000')).status).toBe('FAILED');
+      expect((await ds.getRepository(Order).findOneByOrFail({ id: bad.id })).status).toBe('PAYMENT_FAILED');
     });
 
     it('dùng lại key cho đơn khác bị từ chối', async () => {
@@ -315,6 +331,31 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
       expect(await statusOf(fresh.id)).toBe('PENDING');
       expect(await statusOf(paid.id)).toBe('PAID');
       expect(await stockOf()).toBe(5 - 1 - 1); // chỉ còn giữ chỗ cho đơn mới và đơn đã thanh toán
+    });
+
+    it('lưu giao dịch đến sau hạn để đối soát và hoàn kho mà không đánh dấu đã thanh toán', async () => {
+      vi.stubEnv('ORDER_EXPIRY_MINUTES', '15');
+      const order = await newOrder(2);
+      await backdate(order.id, 30);
+
+      const result = await sepay.receive({
+        id: 'late-transfer-1',
+        accountNumber: '0123456789',
+        transferType: 'in',
+        code: order.paymentReference ?? undefined,
+        content: order.paymentReference ?? '',
+        transferAmount: order.total,
+      });
+
+      expect(result).toEqual({ accepted: true });
+      expect(await statusOf(order.id)).toBe('CANCELLED');
+      expect(await stockOf()).toBe(5);
+      expect(await ds.getRepository(Payment).count({ where: { orderId: order.id } })).toBe(0);
+      const [transaction] = await ds.query(
+        'SELECT outcome,order_id FROM sepay_transactions WHERE transaction_id=$1',
+        ['late-transfer-1'],
+      );
+      expect(transaction).toEqual({ outcome: 'ORDER_EXPIRED', order_id: order.id });
     });
 
     it('không hủy nhầm đơn mới khi đồng hồ máy chạy ứng dụng lệch so với đồng hồ database', async () => {
