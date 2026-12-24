@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, QrCode, ShoppingBag } from "lucide-react";
-import { getToken } from "@/services/auth";
+import { getCurrentUser, getToken } from "@/services/auth";
 import { ApiError, getErrorMessage } from "@/services/api-error";
 import { useCartStore } from "@/stores/cart-store";
-import { useOrdersStore } from "@/stores/orders-store";
+import { clearPendingOrder, readPendingOrder, savePendingOrder } from "@/services/pending-order";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-const PENDING_ORDER_KEY = "bike-pending-vietqr-order";
 type OrderResponse = { id: number; orderCode: string; total: number; discount: number };
 type PaymentInfo = { id: number; orderCode: string; status: string; total: number; paymentReference: string | null; expiresAt: string; expired: boolean; qrUrl: string | null };
 
@@ -32,8 +31,7 @@ function money(value: number) { return `${value.toLocaleString("vi-VN")} ₫`; }
 export default function PaymentPage() {
   const router = useRouter();
   const cartItems = useCartStore((state) => state.items);
-  const clearCart = useCartStore((state) => state.clearCart);
-  const addOrder = useOrdersStore((state) => state.addOrder);
+  const removePurchasedItems = useCartStore((state) => state.removePurchasedItems);
   const [promotionCode, setPromotionCode] = useState("");
   const [promotionDiscount, setPromotionDiscount] = useState(0);
   const [promotionMessage, setPromotionMessage] = useState("");
@@ -41,6 +39,7 @@ export default function PaymentPage() {
   const [busy, setBusy] = useState(false);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [paymentInfo, setPaymentInfo] = useState<PaymentInfo | null>(null);
+  const [sepayConfigured, setSepayConfigured] = useState<boolean | null>(null);
   const completed = useRef(false);
   const subtotal = useMemo(() => cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0), [cartItems]);
   const itemCount = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
@@ -49,21 +48,42 @@ export default function PaymentPage() {
   const completePaidOrder = useCallback((info: PaymentInfo) => {
     if (completed.current) return;
     completed.current = true;
-    sessionStorage.removeItem(PENDING_ORDER_KEY);
-    addOrder({ id: info.orderCode, dbId: info.id, createdAt: new Date().toISOString(), status: "PAID", paymentMethod: "QR Code", items: cartItems.map((item) => ({ id: item.id, name: item.name, image: item.image, category: item.category, size: item.size, toppings: [...item.toppings], note: item.note, unitPrice: item.unitPrice, quantity: item.quantity })), totalQuantity: itemCount, total: info.total });
-    clearCart();
+    const user = getCurrentUser();
+    const pending = user?.role === "CUSTOMER" ? readPendingOrder(user.id) : null;
+    if (pending?.id === info.id && user) {
+      clearPendingOrder(user.id);
+      removePurchasedItems(pending.cartLines);
+    }
     router.replace(`/order-success?method=qr&order=${encodeURIComponent(info.orderCode)}`);
-  }, [addOrder, cartItems, clearCart, itemCount, router]);
+  }, [removePurchasedItems, router]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const saved = sessionStorage.getItem(PENDING_ORDER_KEY);
-      if (!saved) return;
-      const id = Number(saved);
-      if (Number.isSafeInteger(id) && id > 0) setPendingId(id);
-      else sessionStorage.removeItem(PENDING_ORDER_KEY);
+      const current = getCurrentUser();
+      const pending = current?.role === "CUSTOMER" ? readPendingOrder(current.id) : null;
+      setPendingId(pending?.id ?? null);
     }, 0);
-    return () => window.clearTimeout(timer);
+    const restoreCurrentAccount = () => {
+      const current = getCurrentUser();
+      const pending = current?.role === "CUSTOMER" ? readPendingOrder(current.id) : null;
+      completed.current = false;
+      setPendingId(pending?.id ?? null);
+      setPaymentInfo(null);
+      setPaymentError("");
+    };
+    window.addEventListener("bike-auth-change", restoreCurrentAccount);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("bike-auth-change", restoreCurrentAccount);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    request<{ configured: true; sepayConfigured: boolean }>("/payments/vietqr/config", null)
+      .then((config) => { if (active) setSepayConfigured(config.sepayConfigured); })
+      .catch(() => { if (active) setSepayConfigured(null); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -78,7 +98,9 @@ export default function PaymentPage() {
       } catch (error) {
         if (!active) return;
         if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
-          sessionStorage.removeItem(PENDING_ORDER_KEY);
+          const current = getCurrentUser();
+          const pending = current?.role === "CUSTOMER" ? readPendingOrder(current.id) : null;
+          if (current && pending?.id === pendingId) clearPendingOrder(current.id);
           setPendingId(null);
           setPaymentInfo(null);
         }
@@ -110,11 +132,14 @@ export default function PaymentPage() {
     if (!cartItems.length || busy || pendingId) return;
     setPaymentError("");
     if (!getToken()) { router.push("/login?next=/payment"); return; }
+    const user = getCurrentUser();
+    if (!user || user.role !== "CUSTOMER") { router.push("/login?next=/payment"); return; }
     setBusy(true);
     try {
-      await request<{ configured: true }>("/payments/vietqr/config", null);
+      const config = await request<{ configured: true; sepayConfigured: boolean }>("/payments/vietqr/config", null);
+      setSepayConfigured(config.sepayConfigured);
       const order = await request<OrderResponse>("/orders", getToken(), { method: "POST", body: JSON.stringify({ items: cartItems.map((item) => ({ productId: item.id, size: item.size, quantity: item.quantity, toppings: item.toppings, note: item.note })), ...(promotionCode.trim() ? { promotionCode: promotionCode.trim() } : {}) }) });
-      sessionStorage.setItem(PENDING_ORDER_KEY, String(order.id));
+      savePendingOrder({ id: order.id, orderCode: order.orderCode, userId: user.id, cartLines: cartItems.map(({ cartKey, quantity }) => ({ cartKey, quantity })) });
       setPaymentInfo(null);
       setPendingId(order.id);
     } catch (error) {
@@ -127,7 +152,8 @@ export default function PaymentPage() {
     setBusy(true);
     try {
       await request(`/orders/${pendingId}/cancel`, getToken(), { method: "PATCH" });
-      sessionStorage.removeItem(PENDING_ORDER_KEY);
+      const current = getCurrentUser();
+      if (current?.role === "CUSTOMER") clearPendingOrder(current.id);
       setPendingId(null);
       setPaymentInfo(null);
       setPaymentError("Đơn hàng đã được hủy.");
@@ -136,7 +162,8 @@ export default function PaymentPage() {
   }
 
   function closePendingOrder() {
-    sessionStorage.removeItem(PENDING_ORDER_KEY);
+    const current = getCurrentUser();
+    if (current?.role === "CUSTOMER") clearPendingOrder(current.id);
     setPendingId(null);
     setPaymentInfo(null);
     setPaymentError("");
@@ -153,7 +180,7 @@ export default function PaymentPage() {
       <button type="button" disabled={!cartItems.length || busy || Boolean(pendingId)} onClick={() => void createOrder()} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#ffd339] px-5 font-black text-[#111] hover:bg-[#ffe16c] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Đang xử lý…" : <><QrCode size={20} /> Thanh toán</>}</button>
     </section></div>
     {pendingId && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="qr-title" className="my-6 w-full max-w-md rounded-3xl border border-white/15 bg-[#1b1b1b] p-5 shadow-2xl sm:p-7"><div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#ffd339] text-[#111]"><QrCode size={22} /></span><div><h2 id="qr-title" className="text-xl font-black">Quét VietQR để thanh toán</h2><p className="text-sm text-white/70">Mã đơn {paymentInfo?.orderCode ?? "đang tải…"}</p></div></div>
-      {paymentInfo?.qrUrl ? <><div className="mx-auto mt-5 w-full max-w-[300px] overflow-hidden rounded-2xl bg-white p-3"><img src={paymentInfo.qrUrl} alt={`VietQR thanh toán ${money(paymentInfo.total)}`} className="h-auto w-full" /></div><p className="mt-4 text-center text-2xl font-black text-[#ffd339]">{money(paymentInfo.total)}</p><p className="mt-1 text-center text-sm text-white/80">Nội dung chuyển khoản: <b className="select-all text-white">{paymentInfo.paymentReference}</b></p><p className="mt-2 flex items-center justify-center gap-1 text-xs text-white/60"><Clock3 size={14} /> Hệ thống tự kiểm tra giao dịch và cập nhật trạng thái.</p></> : paymentInfo?.expired || paymentInfo?.status === "EXPIRED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn đã hết hạn. Không chuyển tiền theo mã QR này nữa.</p> : paymentInfo?.status === "CANCELLED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn hàng đã bị hủy.</p> : paymentInfo?.status === "PAID" ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-[#173b27] p-4 text-[#8de0a8]"><CheckCircle2 /> Đã nhận thanh toán. Đang chuyển trang…</p> : <p className="mt-5 text-center text-white/70">Đang tải mã QR an toàn từ máy chủ…</p>}
+      {paymentInfo?.qrUrl ? <><div className="mx-auto mt-5 w-full max-w-[300px] overflow-hidden rounded-2xl bg-white p-3"><img src={paymentInfo.qrUrl} alt={`VietQR thanh toán ${money(paymentInfo.total)}`} className="h-auto w-full" /></div><p className="mt-4 text-center text-2xl font-black text-[#ffd339]">{money(paymentInfo.total)}</p><p className="mt-1 text-center text-sm text-white/80">Nội dung chuyển khoản: <b className="select-all text-white">{paymentInfo.paymentReference}</b></p><p className="mt-2 flex items-center justify-center gap-1 text-xs text-white/60"><Clock3 size={14} /> {sepayConfigured === false ? "Vui lòng chờ nhân viên xác nhận" : "Hệ thống tự kiểm tra giao dịch và cập nhật trạng thái."}</p></> : paymentInfo?.expired || paymentInfo?.status === "EXPIRED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn đã hết hạn. Không chuyển tiền theo mã QR này nữa.</p> : paymentInfo?.status === "CANCELLED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn hàng đã bị hủy.</p> : paymentInfo?.status === "PAID" ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-[#173b27] p-4 text-[#8de0a8]"><CheckCircle2 /> Đã nhận thanh toán. Đang chuyển trang…</p> : <p className="mt-5 text-center text-white/70">Đang tải mã QR an toàn từ máy chủ…</p>}
       {paymentInfo?.status !== "PAID" && (paymentInfo?.expired || paymentInfo?.status === "EXPIRED" || paymentInfo?.status === "CANCELLED" ? <button type="button" onClick={closePendingOrder} className="mt-5 h-12 w-full rounded-xl border border-white/30 font-bold">Đóng</button> : <button type="button" disabled={busy} onClick={() => void cancelOrder()} className="mt-5 h-12 w-full rounded-xl border border-[#ff5a54]/70 font-bold text-[#ff8b85] disabled:opacity-50">Hủy đơn</button>)}{paymentError && <p role="alert" className="mt-3 text-sm text-[#ff8b85]">{paymentError}</p>}
     </section></div>}
   </main>;

@@ -32,6 +32,7 @@ type CartStore = {
   increaseQuantity: (cartKey: string) => void;
   decreaseQuantity: (cartKey: string) => void;
   removeItem: (cartKey: string) => void;
+  removePurchasedItems: (cartLines: Array<{ cartKey: string; quantity: number }>) => void;
   clearCart: () => void;
   /** Cập nhật tồn kho mới nhất và giảm số lượng nếu vượt tồn kho. Trả về true nếu giỏ bị điều chỉnh. */
   syncStock: (stockById: Record<number, number>) => boolean;
@@ -123,6 +124,18 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
       items: state.items.filter(
         (item) => item.cartKey !== cartKey,
       ),
+    }));
+  },
+
+  removePurchasedItems: (cartLines) => {
+    const quantities = new Map(cartLines.map(({ cartKey, quantity }) => [cartKey, quantity]));
+    set((state) => ({
+      items: state.items.flatMap((item) => {
+        const purchased = Math.min(item.quantity, quantities.get(item.cartKey) ?? 0);
+        const remaining = item.quantity - purchased;
+        if (remaining <= 0) return [];
+        return purchased > 0 ? [{ ...item, quantity: remaining }] : [item];
+      }),
     }));
   },
 

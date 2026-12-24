@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SiteChrome from "@/components/layout/SiteChrome";
 import PwaRegister from "@/components/PwaRegister";
+import CustomerOrderWatcher from "@/components/CustomerOrderWatcher";
 
 export const metadata: Metadata = {
   title: "Bi Kaffee",
@@ -26,6 +27,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-[#111111]">
         <PwaRegister />
+        <CustomerOrderWatcher />
         <SiteChrome>{children}</SiteChrome>
       </body>
     </html>

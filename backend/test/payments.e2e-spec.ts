@@ -4,17 +4,20 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
-import { PaymentsController } from '../src/payments/payments.controller.js';
+import { PaymentsController, VietQrController } from '../src/payments/payments.controller.js';
 import { PaymentsService } from '../src/payments/payments.service.js';
 
 describe('Payments API (e2e)', () => {
   let app: INestApplication<App>;
-  const payments = { pay: vi.fn().mockResolvedValue({ status: 'SUCCEEDED' }) };
+  const payments = {
+    pay: vi.fn().mockResolvedValue({ status: 'SUCCEEDED' }),
+    assertVietQrConfigured: vi.fn(),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
     const module = await Test.createTestingModule({
-      controllers: [PaymentsController],
+      controllers: [PaymentsController, VietQrController],
       providers: [{ provide: PaymentsService, useValue: payments }],
     }).overrideGuard(JwtAuthGuard).useValue({
       canActivate: (context: any) => {
@@ -27,7 +30,23 @@ describe('Payments API (e2e)', () => {
     await app.init();
   });
 
-  afterEach(async () => app.close());
+  afterEach(async () => {
+    await app.close();
+    vi.unstubAllEnvs();
+  });
+
+  it('reports whether SePay webhook validation is configured without exposing credentials', async () => {
+    vi.stubEnv('SEPAY_WEBHOOK_API_KEY', '');
+    vi.stubEnv('SEPAY_WEBHOOK_SECRET', '');
+    await request(app.getHttpServer()).get('/payments/vietqr/config').expect(200).expect({ configured: true, sepayConfigured: false });
+
+    vi.stubEnv('SEPAY_WEBHOOK_API_KEY', 'configured-key');
+    await request(app.getHttpServer()).get('/payments/vietqr/config').expect(200).expect({ configured: true, sepayConfigured: true });
+
+    vi.stubEnv('SEPAY_WEBHOOK_API_KEY', '');
+    vi.stubEnv('SEPAY_WEBHOOK_SECRET', 'configured-secret');
+    await request(app.getHttpServer()).get('/payments/vietqr/config').expect(200).expect({ configured: true, sepayConfigured: true });
+  });
 
   it('passes the authenticated user and idempotency key to payment processing', async () => {
     await request(app.getHttpServer()).post('/payments').set('Idempotency-Key', 'payment-1')

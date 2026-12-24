@@ -25,7 +25,8 @@ export class VietQrController {
   @Get('config')
   config() {
     this.payments.assertVietQrConfigured();
-    return { configured: true };
+    const sepayConfigured = Boolean(process.env.SEPAY_WEBHOOK_API_KEY?.trim() || process.env.SEPAY_WEBHOOK_SECRET?.trim());
+    return { configured: true, sepayConfigured };
   }
 
   @UseGuards(JwtAuthGuard)
