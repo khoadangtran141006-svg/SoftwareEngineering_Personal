@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { BarChart3, Coffee, LayoutDashboard, LogOut, Package, Shield, ShoppingBag, ClipboardList, KeyRound } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, Coffee, LayoutDashboard, LogOut, Package, Shield, ShoppingBag, ClipboardList, KeyRound } from "lucide-react";
 import { fetchMe, getToken, signOut, type AuthUser } from "@/services/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const SIDEBAR_COLLAPSED_KEY = "brewlite-owner-sidebar-collapsed";
 const links = [
   { href: "/staff/dashboard", label: "Tổng quan", icon: LayoutDashboard, owner: true },
   { href: "/staff", label: "Quầy pha chế", icon: Coffee, owner: false },
@@ -33,6 +34,20 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   const [currentPassword, setCurrentPassword] = useState("");
   const [message, setMessage] = useState("");
   const [permissions, setPermissions] = useState<string[] | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSidebarCollapsed(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+    setSidebarCollapsed(next);
+  }
 
   useEffect(() => {
     let active = true;
@@ -71,7 +86,38 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   const extras=visibleLinks.filter(link=>!primary.includes(link.href));
   return <div className="min-h-dvh bg-[#111] text-white">
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-white/10 bg-[#111]/95 px-4 backdrop-blur md:px-8"><Link href="/staff" className="flex items-center gap-2 font-bold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ffd339] text-black"><Coffee size={20}/></span>Bi Kaffee <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-[#ffd339]">{user.role === "OWNER" ? "Chủ quán" : "Nhân viên"}</span></Link><div className="flex items-center gap-3"><span className="hidden text-sm text-white/70 sm:inline">{user.name}</span><Link href="/login?switch=1" className="rounded-lg border border-white/20 p-2 text-sm" title="Đổi vai trò"><LogOut size={18}/></Link></div></header>
-    <aside className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#171717]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:bottom-auto md:top-16 md:h-[calc(100dvh-4rem)] md:w-56 md:border-r md:border-t-0 md:px-3 md:py-5"><nav className="hidden md:flex md:flex-col md:gap-1">{visibleLinks.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${pathname === href ? "bg-[#ffd339] font-bold text-black" : "text-white/75 hover:bg-white/10"}`}><Icon size={19}/><span>{label}</span></Link>)}</nav><nav className="flex items-center justify-around gap-1 md:hidden">{mobilePrimary.map(({href,label,icon:Icon})=><Link key={href} href={href} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] sm:text-xs ${pathname===href?"bg-[#ffd339] font-bold text-black":"text-white/75"}`}><Icon size={19}/><span className="truncate">{label}</span></Link>)}{extras.length>0&&<details className="relative flex-1 text-center"><summary className="list-none cursor-pointer rounded-xl px-2 py-2 text-xs">•••<span className="block">Thêm</span></summary><div className="absolute bottom-14 right-1 grid min-w-44 gap-1 rounded-xl border border-white/10 bg-[#202020] p-2 text-left shadow-xl">{extras.map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-white/10"><Icon size={18}/>{label}</Link>)}</div></details>}</nav></aside>
-    <main className="pb-24 md:ml-56 md:pb-8">{children}</main>
+    <aside className={`fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#171717]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:bottom-auto md:top-16 md:h-[calc(100dvh-4rem)] md:border-r md:border-t-0 md:py-5 md:transition-[width] md:duration-200 md:ease-in-out ${sidebarCollapsed ? "md:w-16 md:px-2" : "md:w-56 md:px-3"}`}>
+      <div className={`mb-3 hidden items-center md:flex ${sidebarCollapsed ? "justify-center" : "justify-end"}`}>
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={sidebarCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+          aria-expanded={!sidebarCollapsed}
+          title={sidebarCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+          className="grid h-10 w-10 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
+        >
+          {sidebarCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+        </button>
+      </div>
+      <nav className="hidden md:flex md:flex-col md:gap-1">
+        {visibleLinks.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-label={sidebarCollapsed ? label : undefined}
+            title={sidebarCollapsed ? label : undefined}
+            className={`flex items-center rounded-xl py-3 text-sm transition ${sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3"} ${pathname === href ? "bg-[#ffd339] font-bold text-black" : "text-white/75 hover:bg-white/10"}`}
+          >
+            <Icon size={19} />
+            <span className={sidebarCollapsed ? "sr-only" : ""}>{label}</span>
+          </Link>
+        ))}
+      </nav>
+      <nav className="flex items-center justify-around gap-1 md:hidden">
+        {mobilePrimary.map(({href,label,icon:Icon})=><Link key={href} href={href} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] sm:text-xs ${pathname===href?"bg-[#ffd339] font-bold text-black":"text-white/75"}`}><Icon size={19}/><span className="truncate">{label}</span></Link>)}
+        {extras.length>0&&<details className="relative flex-1 text-center"><summary className="list-none cursor-pointer rounded-xl px-2 py-2 text-xs">•••<span className="block">Thêm</span></summary><div className="absolute bottom-14 right-1 grid min-w-44 gap-1 rounded-xl border border-white/10 bg-[#202020] p-2 text-left shadow-xl">{extras.map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-white/10"><Icon size={18}/>{label}</Link>)}</div></details>}
+      </nav>
+    </aside>
+    <main className={`pb-24 md:pb-8 md:transition-[margin] md:duration-200 md:ease-in-out ${sidebarCollapsed ? "md:ml-16" : "md:ml-56"}`}>{children}</main>
   </div>;
 }
