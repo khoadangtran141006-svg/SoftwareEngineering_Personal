@@ -1,6 +1,7 @@
 # Báo cáo kiểm thử nghiệp vụ
 
-Ngày chạy: 2026-12-24  
+Ngày chạy: 2026-12-24
+
 Phạm vi: kiểm thử backend và kiểm tra build; chưa thực hiện kiểm thử thủ công trên trình duyệt.
 
 ## Môi trường và kết quả tổng quát
