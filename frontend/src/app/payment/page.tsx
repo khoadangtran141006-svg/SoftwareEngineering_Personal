@@ -24,7 +24,7 @@ function formatPrice(price: number) {
   return `${price.toLocaleString("vi-VN")}đ`;
 }
 
-type PaymentMethod = "qr" | "wallet" | "card";
+type PaymentMethod = "cash" | "qr" | "wallet" | "card";
 
 const WALLET_PROVIDERS = ["MoMo", "ZaloPay", "ShopeePay"] as const;
 type WalletProvider = (typeof WALLET_PROVIDERS)[number];
@@ -42,6 +42,7 @@ function maskPhone(phone: string) {
 const MOCK = process.env.NEXT_PUBLIC_MOCK_PAYMENT === "true";
 
 const METHOD_LABEL = {
+  cash: "Tiền mặt tại quầy",
   qr: "QR Code",
   wallet: "Ví điện tử",
   card: "Thẻ ngân hàng",
@@ -60,7 +61,7 @@ export default function PaymentPage() {
   const cartItems = useCartStore((state) => state.items);
 
   const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("qr");
+    useState<PaymentMethod>("cash");
 
   const [isProcessing, setIsProcessing] =
     useState(false);
@@ -134,7 +135,11 @@ export default function PaymentPage() {
       return;
     }
 
-    if (!MOCK) {
+    if (!MOCK || paymentMethod === "cash") {
+      if (paymentMethod === "qr" && (!process.env.NEXT_PUBLIC_BANK_ID || !process.env.NEXT_PUBLIC_BANK_ACCOUNT)) {
+        setPaymentError("Quán chưa cấu hình thông tin VietQR. Vui lòng chọn tiền mặt hoặc báo chủ quán.");
+        return;
+      }
       await submitPayment();
       return;
     }
@@ -197,9 +202,9 @@ export default function PaymentPage() {
         setPendingOrder(order);
       }
       if (!order) throw new Error("Không thể tạo đơn hàng");
-      if (!MOCK) {
+      if (!MOCK || paymentMethod === "cash") {
         clearCart();
-        router.push(`/order-success?order=${order.orderCode}`);
+        router.push(`/order-success?method=${paymentMethod}&order=${encodeURIComponent(order.orderCode)}`);
         return;
       }
       idemKey.current ??= crypto.randomUUID();
@@ -243,22 +248,22 @@ export default function PaymentPage() {
    */
   if (cartItems.length === 0) {
     return (
-      <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+      <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
         {/* =====================================================
             PAGE HEADER
         ====================================================== */}
-        <section className="border-b border-[#eadfd5] bg-[#f3e9de]">
+        <section className="border-b border-[#363636] bg-[#1b1b1b]">
           <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
             <div className="max-w-3xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#b86f38]">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#ffcf24]">
                 Checkout
               </p>
 
-              <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#3f2417] sm:text-5xl lg:text-6xl">
+              <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#f5f5f5] sm:text-5xl lg:text-6xl">
                 Thanh toán
               </h1>
 
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#704329]/65 sm:text-base">
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#ffd339]/65 sm:text-base">
                 Hoàn tất đơn hàng của bạn một cách nhanh
                 chóng và thuận tiện.
               </p>
@@ -270,23 +275,23 @@ export default function PaymentPage() {
             EMPTY STATE
         ====================================================== */}
         <section className="mx-auto max-w-7xl px-6 py-16 sm:px-8 lg:px-10 lg:py-24">
-          <div className="mx-auto max-w-2xl rounded-[28px] border border-dashed border-[#d9c4b2] bg-[#f8f1ea] px-6 py-20 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#704329] shadow-sm">
+          <div className="mx-auto max-w-2xl rounded-[28px] border border-dashed border-[#4a4a4a] bg-[#252525] px-6 py-20 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#202020] text-[#ffd339] shadow-sm">
               <ShoppingBag size={26} />
             </div>
 
-            <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-[#3f2417]">
+            <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-[#f5f5f5]">
               Chưa có sản phẩm để thanh toán
             </h2>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#704329]/60">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#ffd339]/60">
               Hãy thêm ít nhất một món vào giỏ hàng
               trước khi tiến hành thanh toán.
             </p>
 
             <Link
               href="/menu"
-              className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#704329] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5b3522] hover:shadow-lg hover:shadow-[#704329]/15 active:scale-[0.98]"
+              className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#ffd339] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#ffe16c] hover:shadow-lg hover:shadow-[#704329]/15 active:scale-[0.98]"
             >
               Khám phá menu
               <ArrowRight size={16} />
@@ -298,22 +303,22 @@ export default function PaymentPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+    <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
       {/* =======================================================
           PAGE HEADER
       ======================================================== */}
-      <section className="border-b border-[#eadfd5] bg-[#f3e9de]">
+      <section className="border-b border-[#363636] bg-[#1b1b1b]">
         <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#b86f38]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#ffcf24]">
               Checkout
             </p>
 
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#3f2417] sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#f5f5f5] sm:text-5xl lg:text-6xl">
               Thanh toán đơn hàng
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#704329]/65 sm:text-base">
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#ffd339]/65 sm:text-base">
               Kiểm tra lại món uống và chọn phương thức
               thanh toán phù hợp với bạn.
             </p>
@@ -333,7 +338,7 @@ export default function PaymentPage() {
             {/* BACK TO CART */}
             <Link
               href="/cart"
-              className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-[#704329]/65 transition hover:text-[#704329]"
+              className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-[#ffd339]/65 transition hover:text-[#ffd339]"
             >
               <ArrowLeft size={17} />
               Quay lại giỏ hàng
@@ -342,16 +347,16 @@ export default function PaymentPage() {
             {/* ORDER HEADER */}
             <div className="mb-5 flex items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b86f38]">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffcf24]">
                   Your order
                 </p>
 
-                <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#3f2417]">
+                <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#f5f5f5]">
                   Đơn hàng của bạn
                 </h2>
               </div>
 
-              <span className="rounded-full border border-[#eadfd5] bg-white px-3.5 py-2 text-xs font-medium text-[#704329]/60">
+              <span className="rounded-full border border-[#363636] bg-[#202020] px-3.5 py-2 text-xs font-medium text-[#ffd339]/60">
                 {totalQuantity} món
               </span>
             </div>
@@ -361,7 +366,7 @@ export default function PaymentPage() {
               {cartItems.map((item) => (
                 <article
                   key={item.cartKey}
-                  className="overflow-hidden rounded-[24px] border border-[#eadfd5] bg-white shadow-[0_10px_35px_rgba(63,36,23,0.05)]"
+                  className="overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] shadow-[0_10px_35px_rgba(63,36,23,0.05)]"
                 >
                   <div className="p-4 sm:p-5">
                     <div className="flex gap-4 sm:gap-5">
@@ -380,30 +385,30 @@ export default function PaymentPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#b86f38]">
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#ffcf24]">
                               {item.category}
                             </p>
 
-                            <h3 className="mt-1 text-base font-semibold tracking-[-0.02em] text-[#3f2417] sm:text-lg">
+                            <h3 className="mt-1 text-base font-semibold tracking-[-0.02em] text-[#f5f5f5] sm:text-lg">
                               {item.name}
                             </h3>
                           </div>
 
-                          <span className="shrink-0 rounded-full bg-[#f3e9de] px-3 py-1.5 text-xs font-semibold text-[#704329]">
+                          <span className="shrink-0 rounded-full bg-[#1b1b1b] px-3 py-1.5 text-xs font-semibold text-[#ffd339]">
                             × {item.quantity}
                           </span>
                         </div>
 
                         {/* SIZE + TOPPINGS */}
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <span className="rounded-full bg-[#f3e9de] px-3 py-1.5 text-xs font-medium text-[#704329]">
+                          <span className="rounded-full bg-[#1b1b1b] px-3 py-1.5 text-xs font-medium text-[#ffd339]">
                             Size {item.size}
                           </span>
 
                           {item.toppings.map((topping) => (
                             <span
                               key={topping}
-                              className="rounded-full border border-[#eadfd5] bg-[#fcfaf7] px-3 py-1.5 text-xs text-[#704329]/70"
+                              className="rounded-full border border-[#363636] bg-[#111111] px-3 py-1.5 text-xs text-[#ffd339]/70"
                             >
                               {topping}
                             </span>
@@ -412,9 +417,9 @@ export default function PaymentPage() {
 
                         {/* NOTE */}
                         {item.note && (
-                          <div className="mt-3 rounded-xl bg-[#fcfaf7] px-3.5 py-2.5">
-                            <p className="text-xs leading-5 text-[#704329]/65">
-                              <span className="font-semibold text-[#704329]">
+                          <div className="mt-3 rounded-xl bg-[#111111] px-3.5 py-2.5">
+                            <p className="text-xs leading-5 text-[#ffd339]/65">
+                              <span className="font-semibold text-[#ffd339]">
                                 Ghi chú:
                               </span>{" "}
                               {item.note}
@@ -424,12 +429,12 @@ export default function PaymentPage() {
 
                         {/* PRICE */}
                         <div className="mt-4 flex items-end justify-between gap-4">
-                          <span className="text-xs text-[#704329]/45">
+                          <span className="text-xs text-[#ffd339]/45">
                             {formatPrice(item.unitPrice)} ×{" "}
                             {item.quantity}
                           </span>
 
-                          <span className="text-lg font-bold tracking-[-0.03em] text-[#704329]">
+                          <span className="text-lg font-bold tracking-[-0.03em] text-[#ffd339]">
                             {formatPrice(
                               item.unitPrice *
                                 item.quantity,
@@ -444,17 +449,17 @@ export default function PaymentPage() {
             </div>
 
             {/* ORDER NOTICE */}
-            <div className="mt-6 flex gap-3 rounded-2xl border border-[#eadfd5] bg-[#f8f1ea] px-4 py-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#704329]">
+            <div className="mt-6 flex gap-3 rounded-2xl border border-[#363636] bg-[#252525] px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#202020] text-[#ffd339]">
                 <ShoppingBag size={17} />
               </div>
 
               <div>
-                <p className="text-sm font-semibold text-[#3f2417]">
+                <p className="text-sm font-semibold text-[#f5f5f5]">
                   Kiểm tra đơn hàng
                 </p>
 
-                <p className="mt-1 text-xs leading-5 text-[#704329]/55">
+                <p className="mt-1 text-xs leading-5 text-[#ffd339]/55">
                   Bạn có thể quay lại giỏ hàng để thay đổi
                   số lượng hoặc tùy chỉnh món trước khi
                   thanh toán.
@@ -467,12 +472,12 @@ export default function PaymentPage() {
               RIGHT — PAYMENT
           ==================================================== */}
           <aside className="lg:sticky lg:top-24">
-            <div className="overflow-hidden rounded-[28px] border border-[#eadfd5] bg-white shadow-[0_15px_45px_rgba(63,36,23,0.08)]">
+            <div className="overflow-hidden rounded-[28px] border border-[#363636] bg-[#202020] shadow-[0_15px_45px_rgba(63,36,23,0.08)]">
               {/* PAYMENT HEADER */}
-              <div className="bg-[#3f2417] px-6 py-6 text-white">
+              <div className="bg-[#161616] px-6 py-6 text-white">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e8a15a]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffd339]">
                       Payment
                     </p>
 
@@ -481,7 +486,7 @@ export default function PaymentPage() {
                     </h2>
                   </div>
 
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#202020]/10">
                     <CreditCard size={19} />
                   </div>
                 </div>
@@ -493,7 +498,7 @@ export default function PaymentPage() {
                 ================================================== */}
                 {MOCK && (<>
                 <div>
-                  <p className="text-sm font-semibold text-[#3f2417]">
+                  <p className="text-sm font-semibold text-[#f5f5f5]">
                     Phương thức thanh toán
                   </p>
 
@@ -507,16 +512,16 @@ export default function PaymentPage() {
                       aria-pressed={paymentMethod === "qr"}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         paymentMethod === "qr"
-                          ? "border-[#704329] bg-[#f8f1ea] shadow-sm"
-                          : "border-[#eadfd5] bg-white hover:border-[#d9c4b2] hover:bg-[#fcfaf7]"
+                          ? "border-[#704329] bg-[#252525] shadow-sm"
+                          : "border-[#363636] bg-[#202020] hover:border-[#4a4a4a] hover:bg-[#111111]"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                             paymentMethod === "qr"
-                              ? "bg-[#704329] text-white"
-                              : "bg-[#f3e9de] text-[#704329]"
+                              ? "bg-[#ffd339] text-black"
+                              : "bg-[#1b1b1b] text-[#ffd339]"
                           }`}
                         >
                           <QrCode size={19} />
@@ -524,15 +529,15 @@ export default function PaymentPage() {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm font-semibold text-[#3f2417]">
+                            <p className="text-sm font-semibold text-[#f5f5f5]">
                               QR Code
                             </p>
 
                             <span
                               className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                                 paymentMethod === "qr"
-                                  ? "border-[#704329] bg-[#704329] text-white"
-                                  : "border-[#d9c4b2] bg-white"
+                                  ? "border-[#704329] bg-[#ffd339] text-black"
+                                  : "border-[#4a4a4a] bg-[#202020]"
                               }`}
                             >
                               {paymentMethod === "qr" && (
@@ -541,7 +546,7 @@ export default function PaymentPage() {
                             </span>
                           </div>
 
-                          <p className="mt-1 text-xs text-[#704329]/50">
+                          <p className="mt-1 text-xs text-[#ffd339]/50">
                             Quét mã để thanh toán nhanh chóng
                           </p>
                         </div>
@@ -559,16 +564,16 @@ export default function PaymentPage() {
                       }
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         paymentMethod === "wallet"
-                          ? "border-[#704329] bg-[#f8f1ea] shadow-sm"
-                          : "border-[#eadfd5] bg-white hover:border-[#d9c4b2] hover:bg-[#fcfaf7]"
+                          ? "border-[#704329] bg-[#252525] shadow-sm"
+                          : "border-[#363636] bg-[#202020] hover:border-[#4a4a4a] hover:bg-[#111111]"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                             paymentMethod === "wallet"
-                              ? "bg-[#704329] text-white"
-                              : "bg-[#f3e9de] text-[#704329]"
+                              ? "bg-[#ffd339] text-black"
+                              : "bg-[#1b1b1b] text-[#ffd339]"
                           }`}
                         >
                           <WalletCards size={19} />
@@ -576,15 +581,15 @@ export default function PaymentPage() {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm font-semibold text-[#3f2417]">
+                            <p className="text-sm font-semibold text-[#f5f5f5]">
                               Ví điện tử
                             </p>
 
                             <span
                               className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                                 paymentMethod === "wallet"
-                                  ? "border-[#704329] bg-[#704329] text-white"
-                                  : "border-[#d9c4b2] bg-white"
+                                  ? "border-[#704329] bg-[#ffd339] text-black"
+                                  : "border-[#4a4a4a] bg-[#202020]"
                               }`}
                             >
                               {paymentMethod ===
@@ -594,7 +599,7 @@ export default function PaymentPage() {
                             </span>
                           </div>
 
-                          <p className="mt-1 text-xs text-[#704329]/50">
+                          <p className="mt-1 text-xs text-[#ffd339]/50">
                             Thanh toán qua ví điện tử
                           </p>
                         </div>
@@ -608,16 +613,16 @@ export default function PaymentPage() {
                       aria-pressed={paymentMethod === "card"}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         paymentMethod === "card"
-                          ? "border-[#704329] bg-[#f8f1ea] shadow-sm"
-                          : "border-[#eadfd5] bg-white hover:border-[#d9c4b2] hover:bg-[#fcfaf7]"
+                          ? "border-[#704329] bg-[#252525] shadow-sm"
+                          : "border-[#363636] bg-[#202020] hover:border-[#4a4a4a] hover:bg-[#111111]"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                             paymentMethod === "card"
-                              ? "bg-[#704329] text-white"
-                              : "bg-[#f3e9de] text-[#704329]"
+                              ? "bg-[#ffd339] text-black"
+                              : "bg-[#1b1b1b] text-[#ffd339]"
                           }`}
                         >
                           <CreditCard size={19} />
@@ -625,22 +630,22 @@ export default function PaymentPage() {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm font-semibold text-[#3f2417]">
+                            <p className="text-sm font-semibold text-[#f5f5f5]">
                               Thẻ ngân hàng
                             </p>
 
                             <span
                               className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                                 paymentMethod === "card"
-                                  ? "border-[#704329] bg-[#704329] text-white"
-                                  : "border-[#d9c4b2] bg-white"
+                                  ? "border-[#704329] bg-[#ffd339] text-black"
+                                  : "border-[#4a4a4a] bg-[#202020]"
                               }`}
                             >
                               {paymentMethod === "card" && <Check size={12} />}
                             </span>
                           </div>
 
-                          <p className="mt-1 text-xs text-[#704329]/50">
+                          <p className="mt-1 text-xs text-[#ffd339]/50">
                             Thanh toán bằng thẻ ATM/Visa/Mastercard
                           </p>
                         </div>
@@ -650,16 +655,16 @@ export default function PaymentPage() {
                 </div>
 
                 </>)}
-                {!MOCK && <p className="text-sm">Đặt món trước, sau đó trả tiền mặt hoặc chuyển khoản tại quầy.</p>}
+                {!MOCK && <div className="grid gap-3 sm:grid-cols-2"><button type="button" aria-pressed={paymentMethod === "cash"} onClick={() => setPaymentMethod("cash")} className={`rounded-2xl border p-4 text-left ${paymentMethod === "cash" ? "border-[#ffd339] bg-[#252525]" : "border-[#363636] bg-[#202020]"}`}><b className="block">Tiền mặt tại quầy</b><span className="mt-1 block text-sm text-white/70">Nhân viên xác nhận khi nhận tiền.</span></button><button type="button" aria-pressed={paymentMethod === "qr"} onClick={() => setPaymentMethod("qr")} className={`rounded-2xl border p-4 text-left ${paymentMethod === "qr" ? "border-[#ffd339] bg-[#252525]" : "border-[#363636] bg-[#202020]"}`}><b className="block">Chuyển khoản VietQR</b><span className="mt-1 block text-sm text-white/70">Quét mã, ghi đúng mã đơn; nhân viên xác nhận giao dịch.</span></button></div>}
                 {/* =================================================
                     PAYMENT DETAIL
                 ================================================== */}
                 <div className="mt-5">
                   {paymentMethod === "qr" ? (
-                    <div className="rounded-2xl border border-[#eadfd5] bg-[#fcfaf7] p-5">
+                    <div className="rounded-2xl border border-[#363636] bg-[#111111] p-5">
                       <div className="flex flex-col items-center text-center">
                         {/* QR MOCK */}
-                        <div className="flex h-44 w-44 items-center justify-center rounded-2xl border border-[#eadfd5] bg-white p-4 shadow-sm">
+                        <div className="flex h-44 w-44 items-center justify-center rounded-2xl border border-[#363636] bg-[#202020] p-4 shadow-sm">
                           <div className="grid h-full w-full grid-cols-7 grid-rows-7 gap-1 opacity-90">
                             {Array.from(
                               { length: 49 },
@@ -675,7 +680,7 @@ export default function PaymentPage() {
                                     key={index}
                                     className={
                                       shouldFill
-                                        ? "rounded-[1px] bg-[#3f2417]"
+                                        ? "rounded-[1px] bg-[#161616]"
                                         : "rounded-[1px] bg-transparent"
                                     }
                                   />
@@ -685,22 +690,22 @@ export default function PaymentPage() {
                           </div>
                         </div>
 
-                        <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-[#704329]">
+                        <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-[#ffd339]">
                           <Smartphone size={14} />
                           Quét mã để thanh toán
                         </div>
 
-                        <p className="mt-2 max-w-xs text-xs leading-5 text-[#704329]/50">
+                        <p className="mt-2 max-w-xs text-xs leading-5 text-[#ffd339]/50">
                           Mở ứng dụng ngân hàng hoặc ví điện
                           tử và quét mã QR để tiếp tục.
                         </p>
                       </div>
                     </div>
                   ) : paymentMethod === "card" ? (
-                    <div className="rounded-2xl border border-[#eadfd5] bg-[#fcfaf7] p-5">
+                    <div className="rounded-2xl border border-[#363636] bg-[#111111] p-5">
                       <label
                         htmlFor="card-number"
-                        className="block text-sm font-semibold text-[#3f2417]"
+                        className="block text-sm font-semibold text-[#f5f5f5]"
                       >
                         Số thẻ
                       </label>
@@ -708,7 +713,7 @@ export default function PaymentPage() {
                       <div className="relative mt-3">
                         <CreditCard
                           size={17}
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#704329]/35"
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#ffd339]/35"
                         />
 
                         <input
@@ -733,12 +738,12 @@ export default function PaymentPage() {
                             }
                           }}
                           placeholder="Nhập 16–19 chữ số, không cần dấu cách"
-                          className="h-12 w-full rounded-2xl border border-[#dfd0c3] bg-white pl-11 pr-4 text-sm text-[#3f2417] outline-none transition placeholder:text-[#704329]/30 focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8"
+                          className="h-12 w-full rounded-2xl border border-[#484848] bg-[#202020] pl-11 pr-4 text-sm text-[#f5f5f5] outline-none transition placeholder:text-[#ffd339]/30 focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8"
                         />
                       </div>
 
                       {cardNumber && (
-                        <p aria-live="polite" className="mt-3 font-mono text-sm tracking-widest text-[#704329]">
+                        <p aria-live="polite" className="mt-3 font-mono text-sm tracking-widest text-[#ffd339]">
                           {formatCardNumber(cardNumber)}
                         </p>
                       )}
@@ -746,20 +751,20 @@ export default function PaymentPage() {
                       {cardError ? (
                         <p role="alert" className="mt-2 text-xs text-red-700">{cardError}</p>
                       ) : (
-                        <p className="mt-2 text-xs text-[#704329]/50">
+                        <p className="mt-2 text-xs text-[#ffd339]/50">
                           {`Đã nhập ${cardNumber.replace(/\D/g, "").length}/19 chữ số (cần 16–19 chữ số).`}
                         </p>
                       )}
 
-                      <p className="mt-3 text-xs leading-5 text-[#704329]/45">
+                      <p className="mt-3 text-xs leading-5 text-[#ffd339]/45">
                         Giao diện mô phỏng, không lưu thông tin thẻ. Dùng số
                         4000000000000002 để thử trường hợp thanh toán bị từ
                         chối.
                       </p>
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-[#eadfd5] bg-[#fcfaf7] p-5">
-                      <p className="text-sm font-semibold text-[#3f2417]">Chọn ví điện tử</p>
+                    <div className="rounded-2xl border border-[#363636] bg-[#111111] p-5">
+                      <p className="text-sm font-semibold text-[#f5f5f5]">Chọn ví điện tử</p>
 
                       <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ví điện tử">
                         {WALLET_PROVIDERS.map((provider) => (
@@ -771,8 +776,8 @@ export default function PaymentPage() {
                             onClick={() => setWalletProvider(provider)}
                             className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                               walletProvider === provider
-                                ? "border-[#704329] bg-[#704329] text-white"
-                                : "border-[#eadfd5] bg-white text-[#704329] hover:border-[#d9c4b2]"
+                                ? "border-[#704329] bg-[#ffd339] text-black"
+                                : "border-[#363636] bg-[#202020] text-[#ffd339] hover:border-[#4a4a4a]"
                             }`}
                           >
                             {provider}
@@ -782,7 +787,7 @@ export default function PaymentPage() {
 
                       <label
                         htmlFor="wallet-account"
-                        className="mt-5 block text-sm font-semibold text-[#3f2417]"
+                        className="mt-5 block text-sm font-semibold text-[#f5f5f5]"
                       >
                         {`Số điện thoại đăng ký ví ${walletProvider}`}
                       </label>
@@ -790,7 +795,7 @@ export default function PaymentPage() {
                       <div className="relative mt-3">
                         <Smartphone
                           size={17}
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#704329]/35"
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#ffd339]/35"
                         />
 
                         <input
@@ -806,13 +811,13 @@ export default function PaymentPage() {
                             setWalletError("");
                           }}
                           placeholder="0912345678"
-                          className="h-12 w-full rounded-2xl border border-[#dfd0c3] bg-white pl-11 pr-4 text-sm text-[#3f2417] outline-none transition placeholder:text-[#704329]/30 focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8"
+                          className="h-12 w-full rounded-2xl border border-[#484848] bg-[#202020] pl-11 pr-4 text-sm text-[#f5f5f5] outline-none transition placeholder:text-[#ffd339]/30 focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8"
                         />
                       </div>
 
                       {walletError && <p role="alert" className="mt-2 text-xs text-red-700">{walletError}</p>}
 
-                      <p className="mt-3 text-xs leading-5 text-[#704329]/45">
+                      <p className="mt-3 text-xs leading-5 text-[#ffd339]/45">
                         {`Sau khi bấm thanh toán, bạn sẽ xác nhận giao dịch trên ví ${walletProvider} bằng mã OTP. Đây là giao diện mô phỏng, không trừ tiền thật.`}
                       </p>
                     </div>
@@ -823,7 +828,7 @@ export default function PaymentPage() {
                     PROMO CODE
                 ================================================== */}
                 <div className="mt-5">
-                  <label htmlFor="promo-code" className="block text-sm font-semibold text-[#3f2417]">
+                  <label htmlFor="promo-code" className="block text-sm font-semibold text-[#f5f5f5]">
                     Mã khuyến mãi
                   </label>
                   <div className="mt-3 flex gap-2">
@@ -834,14 +839,14 @@ export default function PaymentPage() {
                       onChange={(event) => setPromoInput(event.target.value)}
                       disabled={Boolean(promoApplied) || Boolean(pendingOrder)}
                       placeholder="Nhập mã (ví dụ BREW10)"
-                      className="h-12 min-w-0 flex-1 rounded-2xl border border-[#dfd0c3] bg-white px-4 text-sm uppercase text-[#3f2417] outline-none transition placeholder:normal-case placeholder:text-[#704329]/30 focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8 disabled:bg-[#f8f1ea]"
+                      className="h-12 min-w-0 flex-1 rounded-2xl border border-[#484848] bg-[#202020] px-4 text-sm uppercase text-[#f5f5f5] outline-none transition placeholder:normal-case placeholder:text-[#ffd339]/30 focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8 disabled:bg-[#252525]"
                     />
                     {promoApplied ? (
                       <button
                         type="button"
                         onClick={removePromo}
                         disabled={Boolean(pendingOrder)}
-                        className="h-12 rounded-2xl border border-[#dfd0c3] px-4 text-sm font-semibold text-[#704329] transition hover:bg-[#f8f1ea] disabled:opacity-60"
+                        className="h-12 rounded-2xl border border-[#484848] px-4 text-sm font-semibold text-[#ffd339] transition hover:bg-[#252525] disabled:opacity-60"
                       >
                         Bỏ mã
                       </button>
@@ -850,7 +855,7 @@ export default function PaymentPage() {
                         type="button"
                         onClick={applyPromo}
                         disabled={promoChecking || !promoInput.trim()}
-                        className="h-12 rounded-2xl bg-[#704329] px-4 text-sm font-semibold text-white transition hover:bg-[#5b3522] disabled:opacity-60"
+                        className="h-12 rounded-2xl bg-[#ffd339] px-4 text-sm font-semibold text-white transition hover:bg-[#ffe16c] disabled:opacity-60"
                       >
                         {promoChecking ? "Đang kiểm tra..." : "Áp dụng"}
                       </button>
@@ -866,25 +871,25 @@ export default function PaymentPage() {
                 {/* =================================================
                     ORDER SUMMARY
                 ================================================== */}
-                <div className="my-6 h-px bg-[#eadfd5]" />
+                <div className="my-6 h-px bg-[#3a3a3a]" />
 
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-[#704329]/60">
+                    <span className="text-[#ffd339]/60">
                       Tạm tính
                     </span>
 
-                    <span className="font-medium text-[#3f2417]">
+                    <span className="font-medium text-[#f5f5f5]">
                       {formatPrice(subtotal)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-[#704329]/60">
+                    <span className="text-[#ffd339]/60">
                       Phí dịch vụ
                     </span>
 
-                    <span className="font-medium text-[#3f2417]">
+                    <span className="font-medium text-[#f5f5f5]">
                       {serviceFee === 0
                         ? "Miễn phí"
                         : formatPrice(serviceFee)}
@@ -893,17 +898,17 @@ export default function PaymentPage() {
 
                   {discount > 0 && (
                     <div className="flex items-center justify-between gap-4 text-sm">
-                      <span className="text-[#704329]/60">{`Giảm giá (${promoApplied?.code})`}</span>
+                      <span className="text-[#ffd339]/60">{`Giảm giá (${promoApplied?.code})`}</span>
                       <span className="font-medium text-green-700">{`-${formatPrice(discount)}`}</span>
                     </div>
                   )}
 
                   <div className="flex items-end justify-between gap-4 pt-1">
-                    <span className="text-sm font-semibold text-[#3f2417]">
+                    <span className="text-sm font-semibold text-[#f5f5f5]">
                       Tổng cộng
                     </span>
 
-                    <span className="text-2xl font-bold tracking-[-0.03em] text-[#704329]">
+                    <span className="text-2xl font-bold tracking-[-0.03em] text-[#ffd339]">
                       {formatPrice(total)}
                     </span>
                   </div>
@@ -917,7 +922,7 @@ export default function PaymentPage() {
                   type="button"
                   onClick={handlePayment}
                   disabled={isProcessing}
-                  className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#704329] px-5 text-sm font-semibold text-white shadow-[0_10px_25px_rgba(112,67,41,0.18)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#5b3522] hover:shadow-[0_14px_30px_rgba(112,67,41,0.22)] active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
+                  className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#ffd339] px-5 text-sm font-semibold text-white shadow-[0_10px_25px_rgba(112,67,41,0.18)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#ffe16c] hover:shadow-[0_14px_30px_rgba(112,67,41,0.22)] active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
                 >
                   {isProcessing ? (
                     <>
@@ -940,16 +945,16 @@ export default function PaymentPage() {
                       role="dialog"
                       aria-modal="true"
                       aria-labelledby="otp-title"
-                      className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl"
+                      className="w-full max-w-sm rounded-3xl bg-[#202020] p-6 shadow-2xl"
                     >
-                      <h2 id="otp-title" className="text-lg font-semibold text-[#3f2417]">
+                      <h2 id="otp-title" className="text-lg font-semibold text-[#f5f5f5]">
                         {`Xác nhận thanh toán qua ${walletProvider}`}
                       </h2>
-                      <p className="mt-2 text-sm text-[#704329]/70">
+                      <p className="mt-2 text-sm text-[#ffd339]/70">
                         {`Thanh toán ${formatPrice(total)} từ ví gắn với số ${maskPhone(walletAccount.trim())}.`}
                       </p>
 
-                      <label htmlFor="wallet-otp" className="mt-5 block text-sm font-semibold text-[#3f2417]">
+                      <label htmlFor="wallet-otp" className="mt-5 block text-sm font-semibold text-[#f5f5f5]">
                         Mã OTP (6 chữ số)
                       </label>
                       <input
@@ -968,10 +973,10 @@ export default function PaymentPage() {
                           if (event.key === "Enter") void confirmWalletOtp();
                         }}
                         placeholder="______"
-                        className="mt-2 h-12 w-full rounded-2xl border border-[#dfd0c3] bg-white px-4 text-center text-lg tracking-[0.5em] text-[#3f2417] outline-none focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8"
+                        className="mt-2 h-12 w-full rounded-2xl border border-[#484848] bg-[#202020] px-4 text-center text-lg tracking-[0.5em] text-[#f5f5f5] outline-none focus:border-[#704329]/50 focus:ring-4 focus:ring-[#704329]/8"
                       />
                       {otpError && <p role="alert" className="mt-2 text-xs text-red-700">{otpError}</p>}
-                      <p className="mt-3 text-xs leading-5 text-[#704329]/45">
+                      <p className="mt-3 text-xs leading-5 text-[#ffd339]/45">
                         Demo: nhập 123456 để thanh toán thành công; nhập mã khác để thử trường hợp bị từ chối.
                       </p>
 
@@ -979,14 +984,14 @@ export default function PaymentPage() {
                         <button
                           type="button"
                           onClick={() => setOtpOpen(false)}
-                          className="h-12 rounded-2xl border border-[#dfd0c3] text-sm font-semibold text-[#704329] transition hover:bg-[#f8f1ea]"
+                          className="h-12 rounded-2xl border border-[#484848] text-sm font-semibold text-[#ffd339] transition hover:bg-[#252525]"
                         >
                           Hủy
                         </button>
                         <button
                           type="button"
                           onClick={() => void confirmWalletOtp()}
-                          className="h-12 rounded-2xl bg-[#704329] text-sm font-semibold text-white transition hover:bg-[#5b3522]"
+                          className="h-12 rounded-2xl bg-[#ffd339] text-sm font-semibold text-white transition hover:bg-[#ffe16c]"
                         >
                           Xác nhận
                         </button>
@@ -996,7 +1001,7 @@ export default function PaymentPage() {
                 )}
 
                 {/* SECURITY */}
-                <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-[#704329]/45">
+                <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-[#ffd339]/45">
                   <ShieldCheck size={14} />
 
                   <span>
@@ -1004,7 +1009,7 @@ export default function PaymentPage() {
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center justify-center gap-2 text-center text-[11px] text-[#704329]/35">
+                <div className="mt-3 flex items-center justify-center gap-2 text-center text-[11px] text-[#ffd339]/35">
                   <LockKeyhole size={12} />
 
                   <span>

@@ -6,6 +6,7 @@ import type { App } from 'supertest/types';
 import { OrdersController } from '../src/orders/orders.controller.js';
 import { OrdersService } from '../src/orders/orders.service.js';
 import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
+import { DataSource } from 'typeorm';
 
 describe('Orders API (e2e)', () => {
   let app: INestApplication<App>;
@@ -21,7 +22,7 @@ describe('Orders API (e2e)', () => {
     vi.clearAllMocks();
     const module = await Test.createTestingModule({
       controllers: [OrdersController],
-      providers: [{ provide: OrdersService, useValue: orders }],
+      providers: [{ provide: OrdersService, useValue: orders }, { provide: DataSource, useValue: { query: vi.fn().mockResolvedValue([{ enabled: true }]) } }],
     }).overrideGuard(JwtAuthGuard).useValue({
       canActivate: (context: any) => {
         const req = context.switchToHttp().getRequest();
@@ -38,7 +39,7 @@ describe('Orders API (e2e)', () => {
 
   it('creates an order for the authenticated account', async () => {
     await request(app.getHttpServer()).post('/orders').send({ items: [{ productId: 1, quantity: 2, size: 'M', toppings: [] }] }).expect(201);
-    expect(orders.createOrder).toHaveBeenCalledWith(expect.any(Object), 7);
+    expect(orders.createOrder).toHaveBeenCalledWith(expect.any(Object), 7, { salesChannel: 'ONLINE', staffId: null });
   });
 
   it('lets the authenticated customer cancel their own order', async () => {

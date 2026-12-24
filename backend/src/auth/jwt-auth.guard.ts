@@ -8,8 +8,9 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     const result = super.canActivate(context);
     const allowed = isObservable(result) ? await lastValueFrom(result) : await result;
     if (!allowed) return allowed;
-    const request = context.switchToHttp().getRequest<{ url: string; user?: { mustChangePassword?: boolean } }>();
-    if (request.user?.mustChangePassword && !request.url.startsWith('/auth/change-password') && !request.url.startsWith('/auth/me')) {
+    const request = context.switchToHttp().getRequest<{ url: string; user?: { mustChangePassword?: boolean; mustChangePin?: boolean } }>();
+    const changingCredential = request.url.startsWith('/auth/change-password') || request.url.startsWith('/auth/change-pin') || request.url.startsWith('/auth/me');
+    if ((request.user?.mustChangePassword || request.user?.mustChangePin) && !changingCredential) {
       throw new ForbiddenException('Bạn cần đổi mật khẩu trước khi tiếp tục');
     }
     return allowed;

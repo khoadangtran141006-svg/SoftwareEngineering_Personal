@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  HttpException,
   Injectable,
   BadRequestException,
   ServiceUnavailableException,
@@ -79,6 +80,10 @@ export class AuthService {
       );
     }
 
+    if (user.role === 'STAFF') {
+      throw new UnauthorizedException('Nhân viên đăng nhập bằng mã nhân viên và PIN');
+    }
+
     const isPasswordValid = await bcrypt.compare(
       loginDto.password,
       user.passwordHash,
@@ -115,6 +120,35 @@ export class AuthService {
     };
   }
 
+  async staffLogin(staffCode: string, pin: string) {
+    const normalizedCode = staffCode.trim().toUpperCase();
+    const outcome = await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { staffCode: normalizedCode, role: 'STAFF' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!user || !user.pinHash || !user.isActive) return { user: null, failure: 'invalid' as const };
+      const now = new Date();
+      if (user.pinLockedUntil && user.pinLockedUntil > now) return { user: null, failure: 'locked' as const };
+
+      if (!(await bcrypt.compare(pin, user.pinHash))) {
+        const failedPinAttempts = user.pinLockedUntil ? 1 : user.failedPinAttempts + 1;
+        const pinLockedUntil = failedPinAttempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null;
+        await manager.update(User, { id: user.id }, { failedPinAttempts, pinLockedUntil });
+        return { user: null, failure: pinLockedUntil ? 'locked' as const : 'invalid' as const };
+      }
+
+      await manager.update(User, { id: user.id }, { failedPinAttempts: 0, pinLockedUntil: null });
+      return { user, failure: null };
+    });
+
+    if (outcome.failure === 'locked') throw new HttpException('Mã nhân viên tạm khóa 15 phút sau 5 lần nhập sai', 429);
+    if (!outcome.user) throw new UnauthorizedException('Mã nhân viên hoặc PIN không chính xác');
+    const user = outcome.user;
+    const accessToken = await this.jwtService.signAsync({ sub: user.id, email: user.email, role: user.role });
+    return { accessToken, user: { id: user.id, name: user.name, email: user.email, role: user.role, loyaltyPoints: user.loyaltyPoints, mustChangePassword: user.mustChangePassword, mustChangePin: user.mustChangePin, staffCode: user.staffCode } };
+  }
+
   async me(userId: number) {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('Tài khoản không tồn tại');
@@ -125,6 +159,8 @@ export class AuthService {
       role: user.role,
       loyaltyPoints: user.loyaltyPoints,
       mustChangePassword: user.mustChangePassword,
+      mustChangePin: user.mustChangePin,
+      staffCode: user.staffCode,
     };
   }
 
@@ -132,10 +168,23 @@ export class AuthService {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user || !user.isActive) throw new UnauthorizedException('Tài khoản không khả dụng');
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
+    if (user.role === 'OWNER' && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{12,128}$/.test(newPassword)) throw new BadRequestException('Mật khẩu chủ quán cần ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký hiệu');
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     user.mustChangePassword = false;
     await this.userRepository.save(user);
     return { message: 'Đổi mật khẩu thành công', mustChangePassword: false };
+  }
+
+  async changePin(userId: number, currentPin: string, newPin: string) {
+    const user = await this.userRepository.findOne({ where: { id: userId, role: 'STAFF' } });
+    if (!user || !user.isActive || !user.pinHash) throw new UnauthorizedException('Tài khoản nhân viên không khả dụng');
+    if (!(await bcrypt.compare(currentPin, user.pinHash))) throw new UnauthorizedException('PIN hiện tại không đúng');
+    user.pinHash = await bcrypt.hash(newPin, 10);
+    user.mustChangePin = false;
+    user.failedPinAttempts = 0;
+    user.pinLockedUntil = null;
+    await this.userRepository.save(user);
+    return { message: 'Đổi PIN thành công', mustChangePin: false };
   }
 
   async forgotPassword(email: string) {
@@ -147,7 +196,7 @@ export class AuthService {
 
     const genericMessage = 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi.';
     const user = await this.userRepository.findOne({ where: { email: email.trim().toLowerCase() } });
-    if (!user) return { message: genericMessage };
+    if (!user?.email) return { message: genericMessage };
 
     await this.resetTokens.delete({ userId: user.id });
     const token = randomBytes(32).toString('hex');
@@ -170,9 +219,9 @@ export class AuthService {
       await transporter.sendMail({
         from: process.env.SMTP_FROM ?? process.env.SMTP_USER ?? `no-reply@${smtpHost}`,
         to: user.email,
-        subject: 'Đặt lại mật khẩu BrewLite',
+        subject: 'Đặt lại mật khẩu Bi Kaffee',
         text: `Liên kết đặt lại mật khẩu (có hiệu lực trong 15 phút): ${resetUrl}`,
-        html: `<p>Liên kết đặt lại mật khẩu BrewLite có hiệu lực trong 15 phút.</p><p><a href="${resetUrl}">Đặt lại mật khẩu</a></p>`,
+        html: `<p>Liên kết đặt lại mật khẩu Bi Kaffee có hiệu lực trong 15 phút.</p><p><a href="${resetUrl}">Đặt lại mật khẩu</a></p>`,
       });
       return { message: genericMessage };
     }

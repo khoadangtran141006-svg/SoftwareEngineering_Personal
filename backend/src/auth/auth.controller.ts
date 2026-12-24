@@ -18,6 +18,8 @@ import { RegisterDto } from './dto/register.dto.js';
 import { AuthService } from './auth.service.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { StaffLoginDto } from './dto/staff-login.dto.js';
+import { ChangePinDto } from './dto/change-pin.dto.js';
 import { AUTH_THROTTLE } from '../security/security.js';
 
 class ChangePasswordDto { @IsString() currentPassword!: string; @IsString() @MinLength(10) newPassword!: string; }
@@ -40,6 +42,12 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
+  @Throttle(AUTH_THROTTLE)
+  @Post('staff-login')
+  staffLogin(@Body() dto: StaffLoginDto) {
+    return this.authService.staffLogin(dto.staffCode, dto.pin);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('me')
   me(@Req() request: Request & { user: { id: number } }) {
@@ -50,6 +58,12 @@ export class AuthController {
   @Post('change-password')
   changePassword(@Body() body: ChangePasswordDto, @Req() request: Request & { user: { id: number } }) {
     return this.authService.changePassword(request.user.id, body.currentPassword, body.newPassword);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-pin')
+  changePin(@Body() body: ChangePinDto, @Req() request: Request & { user: { id: number } }) {
+    return this.authService.changePin(request.user.id, body.currentPin, body.newPin);
   }
 
   @Throttle(AUTH_THROTTLE)

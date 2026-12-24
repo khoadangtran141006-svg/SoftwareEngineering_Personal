@@ -30,20 +30,20 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f3e9de] p-4 sm:p-8">
-      <section className="mx-auto mt-8 max-w-xl rounded-[28px] border border-[#eadfd5] bg-white p-7 shadow-[0_20px_60px_rgba(63,36,23,0.08)] sm:mt-16 sm:p-10">
-        <Link href="/login" className="inline-flex items-center gap-2 text-sm text-[#704329]/70 hover:text-[#704329]"><ArrowLeft size={16} />{"\u0110\u0103ng nh\u1eadp"}</Link>
-        <div className="mt-7 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f3e9de] text-[#704329]"><KeyRound size={22} /></div>
-        <h1 className="mt-5 text-3xl font-semibold text-[#3f2417]">{"Qu\u00ean m\u1eadt kh\u1ea9u?"}</h1>
-        <p className="mt-3 text-sm leading-6 text-[#704329]/65">{"Nh\u1eadp email t\u00e0i kho\u1ea3n. Ch\u00fang t\u00f4i s\u1ebd g\u1eedi li\u00ean k\u1ebft \u0111\u1eb7t l\u1ea1i m\u1eadt kh\u1ea9u n\u1ebfu email t\u1ed3n t\u1ea1i."}</p>
+    <main className="min-h-screen bg-[#1b1b1b] p-4 sm:p-8">
+      <section className="mx-auto mt-8 max-w-xl rounded-[28px] border border-[#363636] bg-[#202020] p-7 shadow-[0_20px_60px_rgba(63,36,23,0.08)] sm:mt-16 sm:p-10">
+        <Link href="/login" className="inline-flex items-center gap-2 text-sm text-[#ffd339]/70 hover:text-[#ffd339]"><ArrowLeft size={16} />{"\u0110\u0103ng nh\u1eadp"}</Link>
+        <div className="mt-7 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1b1b1b] text-[#ffd339]"><KeyRound size={22} /></div>
+        <h1 className="mt-5 text-3xl font-semibold text-[#f5f5f5]">{"Qu\u00ean m\u1eadt kh\u1ea9u?"}</h1>
+        <p className="mt-3 text-sm leading-6 text-[#ffd339]/65">{"Nh\u1eadp email t\u00e0i kho\u1ea3n. Ch\u00fang t\u00f4i s\u1ebd g\u1eedi li\u00ean k\u1ebft \u0111\u1eb7t l\u1ea1i m\u1eadt kh\u1ea9u n\u1ebfu email t\u1ed3n t\u1ea1i."}</p>
 
         {!token && (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <label htmlFor="reset-email" className="block text-sm font-semibold text-[#3f2417]">Email</label>
-            <input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-[#dfd0c3] bg-[#fcfaf7] px-4 text-sm outline-none focus:border-[#704329]" />
+            <label htmlFor="reset-email" className="block text-sm font-semibold text-[#f5f5f5]">Email</label>
+            <input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-[#484848] bg-[#111111] px-4 text-sm outline-none focus:border-[#704329]" />
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             {message && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{message}</p>}
-            <button disabled={submitting} className="h-12 w-full rounded-xl bg-[#704329] text-sm font-semibold text-white disabled:opacity-60">
+            <button disabled={submitting} className="h-12 w-full rounded-xl bg-[#ffd339] text-sm font-semibold text-white disabled:opacity-60">
               {submitting ? "\u0110ang g\u1eedi..." : "G\u1eedi y\u00eau c\u1ea7u"}
             </button>
           </form>

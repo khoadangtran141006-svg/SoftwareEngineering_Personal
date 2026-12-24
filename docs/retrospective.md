@@ -2,7 +2,7 @@
 
 > **Bản nháp dựa trên sự kiện thật của dự án** (lịch sử Git, Pull Request, lỗi được phát hiện). Hãy đọc lại và sửa bằng lời của bạn trước khi dùng; riêng phần "Bài học cho dự án nhóm" nên chỉnh theo trải nghiệm riêng của bạn.
 
-**Phạm vi:** toàn bộ quá trình làm BrewLite bản cá nhân (23/09 – 18/10/2026).
+**Phạm vi:** toàn bộ quá trình làm Bi Kaffee bản cá nhân (23/09 – 18/10/2026).
 
 ## 1. Điều làm tốt
 

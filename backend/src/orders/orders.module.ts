@@ -12,6 +12,7 @@ import { InventoryModule } from '../inventory/inventory.module.js';
 import { PromotionsModule } from '../promotions/promotions.module.js';
 import { OrderStateService } from './order-state.service.js';
 import { OrderExpiryService } from './order-expiry.service.js';
+import { SheetsSyncService } from './sheets-sync.service.js';
 
 @Module({
   imports: [
@@ -25,7 +26,7 @@ import { OrderExpiryService } from './order-expiry.service.js';
     PromotionsModule,
   ],
   controllers: [OrdersController],
-  providers: [OrdersService, JwtStrategy, OrderStateService, OrderExpiryService],
+  providers: [OrdersService, JwtStrategy, OrderStateService, OrderExpiryService, SheetsSyncService],
   exports: [OrdersService],
 })
 export class OrdersModule {}

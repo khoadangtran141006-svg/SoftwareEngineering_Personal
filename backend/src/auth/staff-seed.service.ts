@@ -26,6 +26,9 @@ export class StaffSeedService implements OnApplicationBootstrap {
     if (existing) {
       return;
     }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{12,128}$/.test(password)) {
+      throw new Error('OWNER_PASSWORD must contain 12+ characters, upper/lowercase letters, a number, and a symbol.');
+    }
     await this.users.save(
       this.users.create({
         name: this.config.get<string>('OWNER_NAME') ?? 'Chủ quán',

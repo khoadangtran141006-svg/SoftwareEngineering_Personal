@@ -5,7 +5,7 @@ Mục tiêu: có một đường dẫn chạy được để đưa vào CV. Đâ
 > **Lưu ý trước khi chọn nền tảng**
 > - Gói miễn phí, giới hạn và giá **thay đổi theo thời gian**: kiểm tra trang giá hiện hành, đừng nhập thẻ thanh toán nếu bạn chưa hiểu mình sẽ bị tính phí khi nào.
 > - Dịch vụ miễn phí thường **"ngủ" khi không có truy cập**, nên lần mở đầu tiên có thể chậm hàng chục giây; cơ sở dữ liệu miễn phí có thể bị **xóa hoặc hết hạn** sau một thời gian.
-> - Thanh toán trong BrewLite là **mô phỏng** (footer đã ghi rõ). Đừng nhập thông tin thẻ hoặc mật khẩu thật vào bản demo.
+> - Thanh toán trong Bi Kaffee là **mô phỏng** (footer đã ghi rõ). Đừng nhập thông tin thẻ hoặc mật khẩu thật vào bản demo.
 
 ## 1. Mô hình triển khai
 
@@ -50,7 +50,7 @@ Tạo dự án từ cùng repo, thư mục gốc `frontend`, rồi đặt biến
 
 ## 5. Bước 4 – Nối hai phía
 
-Quay lại backend, đặt `FRONTEND_URL` bằng địa chỉ giao diện vừa có (ví dụ `https://brewlite.example.app`), triển khai lại backend. Nếu trình duyệt báo lỗi CORS, thường là `FRONTEND_URL` sai hoặc thừa dấu `/`.
+Quay lại backend, đặt `FRONTEND_URL` bằng địa chỉ Bi Kaffee vừa triển khai (ví dụ `https://bi-kaffee.example.app`), triển khai lại backend. Nếu trình duyệt báo lỗi CORS, thường là `FRONTEND_URL` sai hoặc thừa dấu `/`.
 
 ## 6. Bước 5 – Kiểm tra sau triển khai
 
@@ -78,7 +78,7 @@ Quay lại backend, đặt `FRONTEND_URL` bằng địa chỉ giao diện vừa 
 ## 8. Dọn dẹp
 
 Khi không còn dùng, xóa dịch vụ và cơ sở dữ liệu để tránh bị tính phí, và gỡ đường dẫn demo khỏi CV nếu đã tắt.
-# Backup BrewLite PostgreSQL
+# Backup Bi Kaffee PostgreSQL
 
 Tạo backup custom-format của database bằng `scripts/backup-postgres.ps1`. Đưa lịch chạy script vào Windows Task Scheduler (ví dụ mỗi đêm), chọn thư mục backup nằm ngoài máy chạy Docker và đặt retention theo chính sách quán. Định kỳ thử phục hồi vào database riêng bằng `pg_restore --clean --if-exists`; một file backup chưa được thử phục hồi chưa chứng minh được khả năng khôi phục.
 
@@ -89,3 +89,5 @@ Tạo backup custom-format của database bằng `scripts/backup-postgres.ps1`. 
 ## Dữ liệu vận hành
 
 Sao lưu cả PostgreSQL và volume `brewlite-uploads`. Giữ bản sao ngoài máy chủ và kiểm tra phục hồi định kỳ. Không lưu file backup trong volume database duy nhất.
+
+VietQR cần `BANK_ID`, `BANK_ACCOUNT`, `BANK_ACCOUNT_NAME`; giao dịch chuyển khoản vẫn chờ nhân viên xác nhận. Cài PWA bằng **Add to Home Screen** trên iPhone hoặc **Install app** trên Android; trang offline chỉ hiển thị hướng dẫn kết nối lại, không chứa dữ liệu đơn hàng hay tài khoản. Cấu hình đồng bộ Sheets tùy chọn theo [docs/google-sheets-sync.md](google-sheets-sync.md).

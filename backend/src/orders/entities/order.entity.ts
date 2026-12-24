@@ -11,6 +11,8 @@ import {
 import type { OrderItem } from './order-item.entity.js';
 import type { User } from '../../users/entities/user.entity.js';
 
+@Index('IDX_orders_staffId_createdAt', ['staffId', 'createdAt'])
+
 @Entity('orders')
 // Lịch sử đơn của khách (GET /orders/me) và dọn đơn quá hạn lọc theo các cột này.
 @Index(['userId', 'createdAt'])
@@ -34,6 +36,12 @@ export class Order {
 
   @Column({ type: 'varchar', length: 30, nullable: true })
   paymentMethod!: string | null;
+
+  @Column({ type: 'varchar', length: 20, default: 'ONLINE' })
+  salesChannel!: 'ONLINE' | 'IN_STORE' | 'GRABFOOD' | 'SHOPEEFOOD';
+
+  @Column({ type: 'integer', nullable: true })
+  staffId!: number | null;
 
   @Column({ type: 'integer', nullable: true })
   userId!: number | null;

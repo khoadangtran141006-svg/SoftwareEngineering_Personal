@@ -42,7 +42,7 @@ export class OrdersService {
     private readonly orderState: OrderStateService,
   ) {}
 
-  async createOrder(createOrderDto: CreateOrderDto, userId: number | null) {
+  async createOrder(createOrderDto: CreateOrderDto, userId: number | null, source: { salesChannel: 'IN_STORE' | 'GRABFOOD' | 'SHOPEEFOOD' | 'ONLINE'; staffId: number | null } = { salesChannel: userId === null ? 'IN_STORE' : 'ONLINE', staffId: null }) {
     return this.dataSource.transaction(async (manager) => {
       // Chống giữ kho: mỗi khách chỉ có tối đa vài đơn chưa thanh toán. Khóa dòng user để không lách bằng gửi đồng thời.
       if (userId !== null) await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
@@ -101,6 +101,8 @@ export class OrdersService {
         status: 'PENDING',
         total,
         userId,
+        salesChannel: source.salesChannel,
+        staffId: source.staffId,
       });
 
       const savedOrder = await manager.save(Order, order);
@@ -115,6 +117,8 @@ export class OrdersService {
       );
 
       await manager.save(OrderItem, itemsToSave);
+
+      await manager.query(`INSERT INTO sheet_sync_outbox(event_type,payload) VALUES('ORDER_CREATED',$1::jsonb)`, [JSON.stringify({ orderId: savedOrder.id, orderCode: savedOrder.orderCode, createdAt: savedOrder.createdAt, salesChannel: savedOrder.salesChannel, total: savedOrder.total, items: itemsToSave.map((item) => ({ name: item.productNameSnapshot, size: item.sizeNameSnapshot, quantity: item.quantity, lineTotal: item.lineTotal })) })]);
 
       return {
         id: savedOrder.id,
@@ -175,7 +179,8 @@ export class OrdersService {
         status: 'SUCCEEDED',
         amount: order.total,
       }));
-      await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId") VALUES('IN','ORDER',$1,$2,$3,$4)`,[order.total,`Thu đơn ${order.orderCode}`,method,actorId??null]);
+      await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId",order_id) VALUES('IN','ORDER',$1,$2,$3,$4,$5)`,[order.total,`Thu đơn ${order.orderCode}`,method,actorId??null,order.id]);
+      await manager.query(`INSERT INTO sheet_sync_outbox(event_type,payload) VALUES('ORDER_PAID',$1::jsonb)`,[JSON.stringify({ orderId:order.id, orderCode:order.orderCode, paidAt:new Date().toISOString(), channel:order.salesChannel, paymentMethod:method, total:order.total })]);
       return order;
     });
   }
@@ -258,9 +263,10 @@ export class OrdersService {
       }
 
       const previousStatus=order.status;
-      if(next===OrderStatus.CANCELLED&&previousStatus===OrderStatus.PAID) await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId") VALUES('OUT','REFUND',$1,$2,$3,$4)`,[order.total,`Hoàn đơn ${order.orderCode}`,order.paymentMethod,options.actorId??null]);
+      if(next===OrderStatus.CANCELLED&&previousStatus===OrderStatus.PAID) await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId",order_id) VALUES('OUT','REFUND',$1,$2,$3,$4,$5)`,[order.total,`Hoàn đơn ${order.orderCode}`,order.paymentMethod,options.actorId??null,order.id]);
       order.status = next;
       const saved=await manager.save(order);
+      await manager.query(`INSERT INTO sheet_sync_outbox(event_type,payload) VALUES('ORDER_STATUS',$1::jsonb)`,[JSON.stringify({orderId:order.id,orderCode:order.orderCode,updatedAt:new Date().toISOString(),status:next,total:order.total,paymentMethod:order.paymentMethod,salesChannel:order.salesChannel})]);
       if(options.actorId) await manager.query('INSERT INTO audit_logs("actorId",action,entity,"entityId",details) VALUES($1,$2,$3,$4,$5)',[options.actorId,next==='CANCELLED'?'CANCEL_ORDER':'UPDATE_ORDER_STATUS','ORDER',String(order.id),JSON.stringify({from:previousStatus,to:next})]);
       return saved;
     });

@@ -1,8 +1,19 @@
-# BrewLite
+# Bi Kaffee
+
+## Vận hành Bi Kaffee
+
+- Đăng nhập có ba lựa chọn Khách hàng, Nhân viên và Chủ quán. Tài khoản STAFF đăng nhập bằng mã nhân viên/PIN sáu số; chủ quán cấp mã và PIN trong `/staff/staff`. PIN ban đầu phải được đổi sau lần đăng nhập đầu. Tài khoản bị khóa sẽ bị từ chối ở backend ngay cả khi JWT chưa hết hạn.
+- Khách xem menu công khai, đặt món và theo dõi lịch sử. Trong môi trường bán thật, cấu hình `BANK_ID`, `BANK_ACCOUNT`, `BANK_ACCOUNT_NAME` để hiển thị VietQR; nhân viên xác nhận chuyển khoản trong quầy. Tiền mặt được chọn trực tiếp ở bước thanh toán.
+- Giao diện quản trị tối ưu điện thoại; nhân viên có bán hàng, pha chế và doanh thu ca. Chủ quán có tổng quan, đơn hàng CSV, kho, menu, báo cáo, nhân viên, phân quyền và cài đặt.
+- PWA dùng tên và icon Bi Kaffee, có trang offline; service worker không lưu cache cho API, tài khoản, đơn hàng, thanh toán hay lịch sử.
+- Mật khẩu OWNER mới cần tối thiểu 12 ký tự, chữ hoa, chữ thường, số và ký hiệu. Đặt `OWNER_EMAIL`, `OWNER_PASSWORD`, `OWNER_NAME` trước lần chạy đầu; seed không ghi đè tài khoản OWNER đã tồn tại.
+- Đồng bộ Sheets là tùy chọn. Cấu hình `GOOGLE_SHEETS_WEBHOOK_URL` và `GOOGLE_SHEETS_WEBHOOK_SECRET`; xem [hướng dẫn Google Sheets](docs/google-sheets-sync.md). Lỗi Google được giữ trong hàng đợi và thử lại.
+
+Database giữ tên volume `brewlite-data` để nâng cấp không làm mất dữ liệu cũ. Migration mới chỉ bổ sung cột, chỉ mục và bảng.
 
 [![CI](https://github.com/khoadangtran141006-svg/SoftwareEngineering_Personal/actions/workflows/ci.yml/badge.svg)](https://github.com/khoadangtran141006-svg/SoftwareEngineering_Personal/actions/workflows/ci.yml)
 
-Ứng dụng web đặt cà phê BrewLite (NestJS, Next.js, PostgreSQL) cho đặt món trực tuyến và vận hành quán. Luồng chính: xem menu → chọn size/topping → giỏ hàng → đăng nhập → thanh toán → xác nhận → lịch sử đơn.
+Ứng dụng web đặt cà phê Bi Kaffee (NestJS, Next.js, PostgreSQL) cho đặt món trực tuyến và vận hành quán. Luồng chính: xem menu → chọn size/topping → giỏ hàng → đăng nhập → thanh toán → xác nhận → lịch sử đơn.
 
 <!-- Demo trực tuyến (điền sau khi triển khai, xem docs/deploy.md): **Demo:** https://... -->
 
@@ -175,7 +186,7 @@ Trên Windows PowerShell, đặt biến bằng $env:TEN_BIEN="gia tri" rồi ch�
 
 Backend dùng TypeORM cho tài khoản/đơn/thanh toán và Prisma cho bảng sản phẩm; cả hai đều dùng migration (hai ORM là nợ kỹ thuật đã ghi trong backlog). Không đưa `.env`, mật khẩu thật hoặc JWT secret vào Git. Cổng thanh toán là mô phỏng, không trừ tiền thật.
 
-## BrewLite cho vận hành quán
+## Bi Kaffee cho vận hành quán
 
 Các trang quản trị hiện có tại `/staff`. Đặt `OWNER_EMAIL`, `OWNER_PASSWORD` và `OWNER_NAME` trong `.env` trước lần khởi động đầu để tạo OWNER. Nếu email đã được dùng bởi tài khoản khác, ứng dụng không tự nâng quyền tài khoản đó; hãy chọn email riêng. OWNER đăng nhập rồi tạo STAFF tại `/staff/staff`. Mật khẩu STAFF tạo mới hoặc đặt lại phải được đổi ở lần đăng nhập tiếp theo. Tài khoản khóa bị từ chối ở mọi API cần JWT ngay cả khi JWT cũ chưa hết hạn.
 

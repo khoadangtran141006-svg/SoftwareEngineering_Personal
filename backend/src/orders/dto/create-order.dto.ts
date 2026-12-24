@@ -51,4 +51,8 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   promotionCode?: string;
+
+  @IsOptional()
+  @IsIn(['IN_STORE', 'GRABFOOD', 'SHOPEEFOOD'])
+  salesChannel?: 'IN_STORE' | 'GRABFOOD' | 'SHOPEEFOOD';
 }
