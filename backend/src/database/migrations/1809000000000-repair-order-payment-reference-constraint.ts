@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class FixOrderPaymentReferenceConstraint1808000000000 implements MigrationInterface {
-  name = 'FixOrderPaymentReferenceConstraint1808000000000';
+export class RepairOrderPaymentReferenceConstraint1809000000000 implements MigrationInterface {
+  name = 'RepairOrderPaymentReferenceConstraint1809000000000';
 
   async up(queryRunner: QueryRunner) {
     await queryRunner.query('DROP INDEX IF EXISTS uq_orders_payment_reference');

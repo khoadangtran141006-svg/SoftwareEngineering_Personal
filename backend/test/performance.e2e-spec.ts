@@ -122,7 +122,7 @@ describe('Hiệu năng (PostgreSQL thật, dữ liệu mẫu)', () => {
     }
     let index = 0;
     const value = await sample(() =>
-      payments.pay({ orderId: created[index], method: 'QR Code', token: 'approved' } as never, `perf-${index++}`, userId),
+      payments.pay({ orderId: created[index], method: 'Thẻ ngân hàng', cardNumber: '4242424242424242' } as never, `perf-${index++}`, userId),
     );
     console.info(`[hiệu năng] pay p95 = ${value.toFixed(1)} ms`);
     expect(value).toBeLessThan(LIMIT_MS);
