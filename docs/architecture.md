@@ -18,7 +18,7 @@ flowchart LR
 | Frontend | Next.js (React, TypeScript), TailwindCSS, Zustand (giỏ hàng, lịch sử đơn) |
 | Backend | NestJS (TypeScript), REST, class-validator, JWT (Passport), bcrypt |
 | CSDL | PostgreSQL 16; TypeORM cho tài khoản/đơn/thanh toán, Prisma (migration + seed) cho sản phẩm |
-| Thanh toán | VietQR cho đơn online; SePay webhook xác nhận và chống ghi nhận giao dịch lặp |
+| Thanh toán | Mock Payment Service mô phỏng Ví (OTP) / Thẻ / QR |
 | DevOps | Docker Compose (3 dịch vụ), GitHub Actions CI |
 
 ## 2. Mô hình dữ liệu

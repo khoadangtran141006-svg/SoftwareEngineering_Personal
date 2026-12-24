@@ -27,6 +27,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/brewlite_test
       TEST_DB_PASSWORD: postgres
       JWT_SECRET: ci-test-secret
+      TEST_DB_PORT: 5432
+      TZ: Asia/Ho_Chi_Minh
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

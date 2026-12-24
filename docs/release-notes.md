@@ -7,7 +7,7 @@ Bi Kaffee: ứng dụng đặt đồ uống không dùng tiền mặt (NestJS + 
 ### Tính năng
 - Menu, chi tiết sản phẩm, chọn size và topping, giỏ hàng có giới hạn theo tồn kho.
 - Đăng ký, đăng nhập JWT, quên mật khẩu; chặn email gõ sai tên miền phổ biến.
-- Thanh toán đơn online bằng VietQR; SePay webhook kiểm tra giao dịch, chống xử lý lặp và lưu giao dịch cần đối soát.
+- Thanh toán không tiền mặt: Ví điện tử (MoMo, ZaloPay, ShopeePay, xác nhận bằng OTP), Thẻ ngân hàng (16–19 chữ số), QR Code.
 - Thanh toán idempotent (`Idempotency-Key`), kể cả khi gửi đồng thời.
 - Máy trạng thái đơn hàng; trang quầy pha chế `/staff` cho barista (và API); khách thấy trạng thái tự cập nhật.
 - Bảo mật: `helmet`, giới hạn tần suất, migration cho cơ sở dữ liệu.
@@ -16,7 +16,7 @@ Bi Kaffee: ứng dụng đặt đồ uống không dùng tiền mặt (NestJS + 
 - Docker Compose chạy 3 dịch vụ; CI GitHub Actions; kiểm thử tích hợp trên PostgreSQL thật.
 
 ### Hạn chế đã biết
-- Cổng mô phỏng chỉ dùng ở môi trường phát triển/kiểm thử; production cần cấu hình tài khoản VietQR và SePay.
+- Cổng thanh toán là mô phỏng, không trừ tiền thật.
 - Dùng hai ORM (TypeORM cho tài khoản/đơn/thanh toán, Prisma cho sản phẩm); cả hai đều có migration.
 - Trạng thái đơn cập nhật bằng cách làm mới định kỳ (10–15 giây), chưa có thông báo thời gian thực.
 - Chưa có kiểm thử tự động cho frontend.
