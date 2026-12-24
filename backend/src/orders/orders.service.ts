@@ -167,7 +167,7 @@ export class OrdersService {
   }
 
   /** Nhân viên xác nhận ĐÃ NHẬN tiền (tiền mặt hoặc chuyển khoản). Khóa dòng đơn nên không thu hai lần. */
-  async confirmPayment(id: number, method: 'Ti?n m?t' | 'Chuy?n kho?n', actorId?:number) {
+  async confirmPayment(id: number, method: 'Tiền mặt' | 'Chuyển khoản', actorId?:number) {
     return this.dataSource.transaction(async (manager) => {
       const order = await manager.findOne(Order, { where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');

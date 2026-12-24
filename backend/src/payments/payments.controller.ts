@@ -12,7 +12,7 @@ export class PaymentsController {
   @Post()
   pay(@Body() body: CreatePaymentDto, @Headers('idempotency-key') key: string | undefined, @Req() request: Request & { user: { id: number } }) {
     if (process.env.NODE_ENV === 'production') {
-      throw new ForbiddenException('Thanh to?n m? ph?ng ?? b? t?t trong m?i tr??ng th?t.');
+      throw new ForbiddenException('Thanh toán mô phỏng đã bị tắt trong môi trường thật.');
     }
     return this.payments.pay(body, key ?? '', request.user.id);
   }
