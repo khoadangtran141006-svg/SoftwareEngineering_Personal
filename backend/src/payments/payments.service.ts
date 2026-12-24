@@ -62,8 +62,6 @@ export class PaymentsService {
       const charge = await this.mock.charge({
         method: dto.method,
         token: dto.token,
-        cardNumber: dto.cardNumber,
-        otp: dto.otp,
       });
       const nextStatus = charge.success ? OrderStatus.PAID : OrderStatus.PAYMENT_FAILED;
       this.state.assertTransition(order.status as OrderStatus, nextStatus);

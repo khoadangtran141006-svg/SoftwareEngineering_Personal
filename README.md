@@ -37,7 +37,7 @@ Database giữ tên volume `brewlite-data` để nâng cấp không làm mất d
 
 - Menu, chi tiết sản phẩm, chọn size và topping; giỏ hàng lưu khi tải lại trang và **không cho vượt tồn kho**.
 - Đăng ký, đăng nhập (JWT, bcrypt), quên mật khẩu; chặn email gõ sai tên miền phổ biến (ví dụ `gmail.co`).
-- Thanh toán mô phỏng: **Ví điện tử** (MoMo, ZaloPay, ShopeePay, xác nhận OTP), **Thẻ ngân hàng** (16–19 chữ số), **QR Code**.
+- Thanh toán đơn online chỉ bằng **VietQR**; SePay xác nhận giao dịch qua webhook. Quầy bán vẫn ghi nhận tiền mặt hoặc chuyển khoản theo nghiệp vụ tại quán.
 - **Thanh toán idempotent** bằng `Idempotency-Key`: gửi lặp hoặc gửi đồng thời không tạo hai giao dịch.
 - **Máy trạng thái đơn hàng** (PENDING → PAID → PREPARING → READY → COMPLETED, cùng PAYMENT_FAILED và CANCELLED).
 - **Không bán quá tồn kho** khi đặt đồng thời; khách tự hủy đơn chưa thanh toán, đơn quá hạn tự hủy và hoàn kho.
@@ -110,9 +110,8 @@ Yêu cầu Node.js 22+ và PostgreSQL 16+.
 
 ### Quy tắc dữ liệu thanh toán (backend kiểm tra lại, không chỉ frontend)
 
-- **Thẻ ngân hàng:** `cardNumber` gồm 16–19 chữ số.
-- **Ví điện tử:** `walletProvider` (MoMo / ZaloPay / ShopeePay), `walletPhone` (số di động Việt Nam 10 số) và `otp` 6 chữ số.
-- **QR Code:** `token` mô phỏng.
+- Đơn online chỉ chấp nhận **VietQR**; backend tự tính tổng tiền và nội dung chuyển khoản, SePay webhook chỉ ghi nhận giao dịch đúng tài khoản, mã tham chiếu và số tiền.
+- `POST /payments` là cổng mô phỏng chỉ dùng ở môi trường phát triển/kiểm thử (`MOCK_PAYMENTS=true`); bị tắt ở production. `token` dùng `approved` hoặc `decline` trong test mô phỏng.
 
 ### Dữ liệu thử
 
@@ -120,8 +119,7 @@ Yêu cầu Node.js 22+ và PostgreSQL 16+.
 |---|---|
 | Mã khuyến mãi | `BREW10` (giảm 10%) |
 | Điểm thưởng | 1 điểm cho mỗi 10.000đ sau giảm, cộng khi đơn PAID |
-| Thẻ thành công / bị từ chối | `4242424242424242` / `4000000000000002` |
-| OTP ví thành công | `123456` (mã khác bị từ chối) |
+| Mô phỏng VietQR thành công / bị từ chối | `approved` / `decline` (chỉ cho test backend) |
 
 ## Hủy đơn, đơn quá hạn và tài khoản barista
 

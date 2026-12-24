@@ -54,7 +54,7 @@ Quay lại backend, đặt `FRONTEND_URL` bằng địa chỉ Bi Kaffee vừa tr
 
 ## 6. Bước 5 – Kiểm tra sau triển khai
 
-1. Đăng ký, đăng nhập, thêm món, thanh toán bằng thẻ `4242424242424242`.
+1. Đăng ký, đăng nhập, thêm món, quét VietQR và xác nhận giao dịch bằng webhook SePay.
 2. Đăng nhập tài khoản STAFF, mở `/staff`, chuyển trạng thái đơn.
 3. Đo thời gian phản hồi (chạy lại sau khi dịch vụ đã "tỉnh", lần đầu có thể chậm do khởi động nguội):
    ```bash

@@ -43,8 +43,8 @@ CI (`.github/workflows/ci.yml`) chạy toàn bộ các bước trên với Postg
 | US-02 AC2 (giá theo size/topping, tính ở server) | **Chưa có test tự động riêng cho bảng giá size/topping**; kiểm tra thủ công theo [demo-script.md](demo-script.md). `orders.e2e-spec` kiểm tra tạo đơn có size và topping ở tầng HTTP |
 | US-03 Giỏ hàng, US-02 AC3 | Kiểm thử thủ công theo [demo-script.md](demo-script.md); logic giới hạn tồn kho đã được thử bằng script riêng khi phát triển (chưa có test tự động) |
 | US-04 Đăng ký/đăng nhập | `auth.service.spec` (đăng ký không trả `passwordHash`, từ chối email trùng, cấp JWT hợp lệ, từ chối sai thông tin, token đặt lại mật khẩu không lưu dạng rõ và hết hạn), `register.dto.spec` (email hợp lệ, gõ sai tên miền, sai định dạng), `auth.e2e-spec` (từ chối `gmail.co`, validate đầu vào, JWT từ login) |
-| US-05 Thanh toán AC2 | `create-payment.dto.spec` (thẻ 16–19 số, ví, QR), `payments.e2e-spec` (HTTP 400 với thẻ 1 và 30 chữ số, ví thiếu OTP), `mock-payment.service.spec` |
-| US-05 AC3, AC4 | `business.e2e-spec` ("ví điện tử: đúng OTP thì PAID, sai OTP thì PAYMENT_FAILED"; "thanh toán lỗi → PAYMENT_FAILED… thử lại với key mới thì thành công") |
+| US-05 Thanh toán AC2 | `create-payment.dto.spec` và `payments.e2e-spec` (chỉ chấp nhận VietQR; từ chối thẻ, ví và các phương thức khác), `mock-payment.service.spec` |
+| US-05 AC3, AC4 | `business.e2e-spec` (QR mô phỏng thành công/thất bại, chuyển PAYMENT_FAILED và thử lại với key mới); SePay xử lý giao dịch thật qua webhook |
 | US-05 AC5 Idempotency | `business.e2e-spec` (gửi lần lượt 2 lần, gửi đồng thời 5 request, hai key khác nhau, dùng lại key cho đơn khác); `payments.service.spec` |
 | US-06 Lịch sử đơn | `orders.e2e-spec` (`GET /orders/me` và validate thân yêu cầu tạo đơn); `business.e2e-spec` cho trạng thái đơn sau thanh toán |
 | US-07 Hủy và hết hạn | `business.e2e-spec` (nhóm "Hủy đơn và đơn quá hạn": hủy hoàn kho, không hủy đơn người khác, không hủy đơn PAID, hủy cùng lúc thanh toán, dọn đơn quá hạn, lệch đồng hồ) |
