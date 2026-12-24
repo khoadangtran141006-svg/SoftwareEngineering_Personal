@@ -41,7 +41,6 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       setUser(me);
       setLoading(false);
       if (!me || !["STAFF", "OWNER"].includes(me.role ?? "")) router.replace("/login?switch=1");
-      else if (me.role === "OWNER" && pathname === "/staff") router.replace("/staff/dashboard");
       else if (me.role === "STAFF") void fetch(`${API}/admin/my-permissions`, { headers: { Authorization: `Bearer ${getToken()}` } }).then(r => r.ok ? r.json() as Promise<string[]> : []).then(setPermissions).catch(() => setPermissions([]));
     });
     return () => { active = false; };

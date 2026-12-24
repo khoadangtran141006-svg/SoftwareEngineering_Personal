@@ -23,6 +23,9 @@ export class PaymentsService {
   ) {}
 
   async pay(dto: CreatePaymentDto, key: string, userId: number) {
+    if (dto.method !== 'QR Code') throw new BadRequestException('Chỉ hỗ trợ thanh toán chuyển khoản qua VietQR.');
+    if (process.env.NODE_ENV === 'production') throw new ForbiddenException('Thanh toán mô phỏng đã bị tắt trong môi trường thật.');
+    if (process.env.MOCK_PAYMENTS !== 'true') throw new ForbiddenException('Thanh toán mô phỏng đang tắt.');
     if (!key || key.length > 100) throw new BadRequestException('Header Idempotency-Key là bắt buộc');
     const previous = await this.payments.findOne({ where: { idempotencyKey: key } });
     if (previous) {
@@ -94,4 +97,28 @@ export class PaymentsService {
       throw error;
     }
   }
+
+  assertVietQrConfigured() {
+    const missing = ['BANK_ACCOUNT', 'BANK_ACCOUNT_NAME'].filter((key) => !process.env[key]?.trim());
+    if (missing.length) throw new BadRequestException(`Chưa cấu hình ${missing.join(' và ')} trong môi trường backend.`);
+    if ((process.env.BANK_ID ?? 'MB').toUpperCase() !== 'MB') throw new BadRequestException('BANK_ID phải là MB cho VietQR MBBank.');
+  }
+
+  async getOrderQr(orderId: number, userId: number) {
+    this.assertVietQrConfigured();
+    const order = await this.orders.findOne({ where: { id: orderId } });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    if (order.userId !== userId && order.staffId !== userId) throw new ForbiddenException('Bạn không có quyền xem mã QR của đơn này.');
+    const expiryMinutes = Number(process.env.ORDER_EXPIRY_MINUTES ?? 15);
+    const expiresAt = new Date(new Date(order.createdAt).getTime() + expiryMinutes * 60_000);
+    const expired = order.status === OrderStatus.PENDING && expiresAt.getTime() <= Date.now();
+    const bankId = (process.env.BANK_ID ?? 'MB').toUpperCase();
+    const account = process.env.BANK_ACCOUNT!.trim();
+    const accountName = process.env.BANK_ACCOUNT_NAME!.trim();
+    const qrUrl = order.status === OrderStatus.PENDING && !expired
+      ? `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(account)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(order.paymentReference ?? `BI${order.id}`)}&accountName=${encodeURIComponent(accountName)}`
+      : null;
+    return { id: order.id, orderCode: order.orderCode, status: expired ? 'EXPIRED' : order.status, total: order.total, paymentReference: order.paymentReference, expiresAt, expired, qrUrl };
+  }
+
 }

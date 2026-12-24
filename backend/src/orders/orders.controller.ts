@@ -59,6 +59,13 @@ export class OrdersController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Patch(':id/cancel-counter')
+  async cancelCounterOrder(@Param('id', ParseIntPipe) id: number, @Req() request: Request & { user: { id:number; role:string } }) {
+    await this.assertPermission(request, 'STAFF_SALES');
+    return this.ordersService.cancelPendingByStaff(id, request.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Patch(':id/status')
   async updateStatus(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateOrderStatusDto, @Req() request: Request & { user: { id:number; role: string } }) {
     await this.assertPermission(request, 'STAFF_KITCHEN');
