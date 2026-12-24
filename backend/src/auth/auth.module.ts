@@ -9,6 +9,7 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtStrategy } from './jwt.strategy.js';
 import { StaffSeedService } from './staff-seed.service.js';
+import { StaffController } from './staff.controller.js';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { StaffSeedService } from './staff-seed.service.js';
     }),
   ],
 
-  controllers: [AuthController],
+  controllers: [AuthController, StaffController],
 
   providers: [AuthService, JwtStrategy, StaffSeedService],
 

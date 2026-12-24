@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Đo thời gian phản hồi API của BrewLite (yêu cầu phi chức năng: < 500 ms với dữ liệu mẫu).
+ * Đo thời gian phản hồi API của Bi Kaffee (yêu cầu phi chức năng: < 500 ms với dữ liệu mẫu).
  * Không cần cài thêm gói; dùng Node.js 22+.
  *
  * Ví dụ:

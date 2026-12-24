@@ -13,6 +13,7 @@ import { OrderStateService } from '../src/orders/order-state.service.js';
 import { OrdersService } from '../src/orders/orders.service.js';
 import { PaymentsService } from '../src/payments/payments.service.js';
 import { MockPaymentService } from '../src/payments/mock-payment.service.js';
+import { TYPEORM_MIGRATIONS } from '../src/database/typeorm.config.js';
 
 /**
  * Kiểm tra yêu cầu phi chức năng "thời gian phản hồi < 500 ms với dữ liệu mẫu" ở tầng nghiệp vụ + PostgreSQL thật.
@@ -49,10 +50,12 @@ describe('Hiệu năng (PostgreSQL thật, dữ liệu mẫu)', () => {
       password: process.env.TEST_DB_PASSWORD ?? 'postgres',
       database: process.env.TEST_DB_NAME ?? 'brewlite_test',
       entities: [User, Product, Order, OrderItem, Payment, PasswordResetToken],
+      migrations: TYPEORM_MIGRATIONS,
       dropSchema: true,
       synchronize: true,
     });
     await ds.initialize();
+    await ds.runMigrations();
 
     const state = new OrderStateService();
     const promotions = new PromotionsService();
@@ -74,6 +77,7 @@ describe('Hiệu năng (PostgreSQL thật, dữ liệu mẫu)', () => {
         ds.getRepository(Product).create({ name, category: 'drink', price: 30000 + index * 5000, imageUrl: 'x', stock: 100000 }),
       ),
     );
+    for (const product of products) await ds.query(`INSERT INTO product_sizes("productId",code,name,price) VALUES($1,'S','Nhỏ',$2),($1,'M','Vừa',$3),($1,'L','Lớn',$4)`,[product.id,product.price,product.price+5000,product.price+10000]);
     for (let i = 0; i < 120; i += 1) {
       await orders.createOrder(
         {

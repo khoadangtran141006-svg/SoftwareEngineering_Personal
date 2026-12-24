@@ -9,6 +9,6 @@ export class PromotionsController {
   @Get('validate')
   validate(@Query('code') code: string, @Query('subtotal') subtotal: string) {
     const amount = Math.max(0, Math.floor(Number(subtotal) || 0));
-    return { code: code?.trim().toUpperCase(), discount: this.promotions.discount(code, amount) };
+    return this.promotions.discount(code, amount).then(discount => ({ code: code?.trim().toUpperCase(), discount }));
   }
 }

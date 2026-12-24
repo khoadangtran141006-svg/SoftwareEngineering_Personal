@@ -68,7 +68,7 @@ function getStatusInfo(status: OrderStatus) {
         description: "Đơn hàng đã được xác nhận",
         icon: Check,
         className:
-          "bg-[#f3e9de] text-[#704329] border-[#eadfd5]",
+          "bg-[#1b1b1b] text-[#ffd339] border-[#363636]",
       };
 
     case "PREPARING":
@@ -135,13 +135,13 @@ export default function OrdersPage() {
         if (!response.ok) throw new Error(payload.message ?? "Không thể tải lịch sử đơn hàng");
         if (stopped) return;
         setLoadError("");
-        setOrders(payload.map((order: { id: number; orderCode: string; status: OrderStatus; total: number; createdAt: string; paymentMethod: string | null; items: Array<{ id: number; quantity: number; size: string; lineTotal: number; toppings: string[]; product: { id: number; name: string; category: string; imageUrl: string } }> }) => ({
+        setOrders(payload.map((order: { id: number; orderCode: string; status: OrderStatus; total: number; createdAt: string; paymentMethod: string | null; items: Array<{ id: number; quantity: number; size: string; sizeNameSnapshot?:string; productNameSnapshot?:string|null; unitPriceSnapshot?:number|null; lineTotal: number; toppings: string[]; product: { id: number; name: string; category: string; imageUrl: string } }> }) => ({
           id: order.orderCode,
           dbId: order.id,
           createdAt: order.createdAt,
           status: order.status,
           paymentMethod: (["Ví điện tử", "Thẻ ngân hàng"] as const).find((method) => method === order.paymentMethod) ?? "QR Code",
-          items: order.items.map((item) => ({ id: item.id, name: item.product.name, image: item.product.imageUrl, category: item.product.category, size: item.size, toppings: item.toppings ?? [], note: "", unitPrice: Math.floor(item.lineTotal / item.quantity), quantity: item.quantity })),
+          items: order.items.map((item) => ({ id: item.id, name: item.productNameSnapshot ?? item.product.name, image: item.product.imageUrl, category: item.product.category, size: item.sizeNameSnapshot ?? item.size, toppings: item.toppings ?? [], note: "", unitPrice: item.unitPriceSnapshot ?? Math.floor(item.lineTotal / item.quantity), quantity: item.quantity })),
           totalQuantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
           total: order.total,
         })));
@@ -211,24 +211,24 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+    <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
       {/* =========================================================
           PAGE HEADER
       ========================================================== */}
-      <section className="border-b border-[#eadfd5] bg-[#f3e9de]">
+      <section className="border-b border-[#363636] bg-[#1b1b1b]">
         <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#b86f38]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#ffcf24]">
               Order history
             </p>
 
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#3f2417] sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#f5f5f5] sm:text-5xl lg:text-6xl">
               Lịch sử đơn hàng
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#704329]/65 sm:text-base">
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#ffd339]/65 sm:text-base">
               Theo dõi những đơn hàng bạn đã đặt và xem
-              lại chi tiết từng đơn hàng tại BrewLite.
+              lại chi tiết từng đơn hàng tại Bi Kaffee.
             </p>
           </div>
         </div>
@@ -245,16 +245,16 @@ export default function OrdersPage() {
         ======================================================== */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b86f38]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffcf24]">
               Your orders
             </p>
 
             <div className="mt-1 flex items-center gap-3">
-              <h2 className="text-2xl font-semibold tracking-[-0.04em] text-[#3f2417]">
+              <h2 className="text-2xl font-semibold tracking-[-0.04em] text-[#f5f5f5]">
                 Đơn hàng của bạn
               </h2>
 
-              <span className="rounded-full border border-[#eadfd5] bg-white px-3 py-1.5 text-xs font-semibold text-[#704329]/60">
+              <span className="rounded-full border border-[#363636] bg-[#202020] px-3 py-1.5 text-xs font-semibold text-[#ffd339]/60">
                 {orders.length} đơn
               </span>
             </div>
@@ -262,7 +262,7 @@ export default function OrdersPage() {
 
           <Link
             href="/menu"
-            className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d9c4b2] bg-white px-5 py-3 text-sm font-semibold text-[#704329] transition hover:border-[#704329]/30 hover:bg-[#f8f1ea]"
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-[#4a4a4a] bg-[#202020] px-5 py-3 text-sm font-semibold text-[#ffd339] transition hover:border-[#704329]/30 hover:bg-[#252525]"
           >
             Đặt món mới
             <ArrowRight size={16} />
@@ -316,8 +316,8 @@ export default function OrdersPage() {
                   }
                   className={`rounded-full border px-4 py-2.5 text-xs font-semibold transition ${
                     isActive
-                      ? "border-[#704329] bg-[#704329] text-white shadow-sm"
-                      : "border-[#eadfd5] bg-white text-[#704329]/60 hover:border-[#d9c4b2] hover:text-[#704329]"
+                      ? "border-[#704329] bg-[#ffd339] text-black shadow-sm"
+                      : "border-[#363636] bg-[#202020] text-[#ffd339]/60 hover:border-[#4a4a4a] hover:text-[#ffd339]"
                   }`}
                 >
                   {filter.label}
@@ -331,18 +331,18 @@ export default function OrdersPage() {
             EMPTY STATE
         ======================================================== */}
         {filteredOrders.length === 0 ? (
-          <div className="mt-8 rounded-[28px] border border-dashed border-[#d9c4b2] bg-[#f8f1ea] px-6 py-20 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#704329] shadow-sm">
+          <div className="mt-8 rounded-[28px] border border-dashed border-[#4a4a4a] bg-[#252525] px-6 py-20 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#202020] text-[#ffd339] shadow-sm">
               <ShoppingBag size={26} />
             </div>
 
-            <h3 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-[#3f2417]">
+            <h3 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-[#f5f5f5]">
               {orders.length === 0
                 ? "Chưa có đơn hàng"
                 : "Không có đơn hàng"}
             </h3>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#704329]/60">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#ffd339]/60">
               {orders.length === 0
                 ? "Bạn chưa có đơn hàng nào. Hãy khám phá menu và đặt món đầu tiên."
                 : "Bạn chưa có đơn hàng nào thuộc trạng thái này."}
@@ -352,7 +352,7 @@ export default function OrdersPage() {
               <button
                 type="button"
                 onClick={() => setActiveFilter("ALL")}
-                className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#704329] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5b3522]"
+                className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#ffd339] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#ffe16c]"
               >
                 <RefreshCw size={16} />
                 Xem tất cả đơn hàng
@@ -360,7 +360,7 @@ export default function OrdersPage() {
             ) : (
               <Link
                 href="/menu"
-                className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#704329] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5b3522]"
+                className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#ffd339] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#ffe16c]"
               >
                 Khám phá menu
                 <ArrowRight size={16} />
@@ -388,20 +388,20 @@ export default function OrdersPage() {
               return (
                 <article
                   key={order.id}
-                  className="overflow-hidden rounded-[26px] border border-[#eadfd5] bg-white shadow-[0_10px_35px_rgba(63,36,23,0.05)] transition duration-300 hover:shadow-[0_16px_45px_rgba(63,36,23,0.08)]"
+                  className="overflow-hidden rounded-[26px] border border-[#363636] bg-[#202020] shadow-[0_10px_35px_rgba(63,36,23,0.05)] transition duration-300 hover:shadow-[0_16px_45px_rgba(63,36,23,0.08)]"
                 >
                   {/* =================================================
                       ORDER TOP
                   ================================================== */}
-                  <div className="flex flex-col gap-4 border-b border-[#eadfd5] px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-col gap-4 border-b border-[#363636] px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-start gap-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f3e9de] text-[#704329]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1b1b1b] text-[#ffd339]">
                         <Coffee size={20} />
                       </div>
 
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-bold tracking-[-0.02em] text-[#3f2417]">
+                          <h3 className="text-base font-bold tracking-[-0.02em] text-[#f5f5f5]">
                             {order.id}
                           </h3>
 
@@ -413,18 +413,18 @@ export default function OrdersPage() {
                           </span>
                         </div>
 
-                        <p className="mt-1.5 text-xs text-[#704329]/45">
+                        <p className="mt-1.5 text-xs text-[#ffd339]/45">
                           {date} · {time}
                         </p>
                       </div>
                     </div>
 
                     <div className="text-left lg:text-right">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#704329]/35">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffd339]/35">
                         Tổng đơn
                       </p>
 
-                      <p className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#704329]">
+                      <p className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#ffd339]">
                         {formatPrice(order.total)}
                       </p>
                     </div>
@@ -437,7 +437,7 @@ export default function OrdersPage() {
                     <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
                       {/* ITEMS */}
                       <div>
-                        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#704329]/40">
+                        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ffd339]/40">
                           Món đã đặt
                         </p>
 
@@ -446,19 +446,19 @@ export default function OrdersPage() {
                             (item, itemIndex) => (
                               <div
                                 key={`${order.id}-${item.id}-${itemIndex}`}
-                                className="flex items-center justify-between gap-4 rounded-2xl bg-[#fcfaf7] px-4 py-3"
+                                className="flex items-center justify-between gap-4 rounded-2xl bg-[#111111] px-4 py-3"
                               >
                                 <div className="flex min-w-0 items-center gap-3">
-                                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-[#704329] shadow-sm">
+                                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#202020] text-xs font-bold text-[#ffd339] shadow-sm">
                                     {item.quantity}
                                   </div>
 
                                   <div className="min-w-0">
-                                    <p className="truncate text-sm font-semibold text-[#3f2417]">
+                                    <p className="truncate text-sm font-semibold text-[#f5f5f5]">
                                       {item.name}
                                     </p>
 
-                                    <p className="mt-0.5 text-xs text-[#704329]/45">
+                                    <p className="mt-0.5 text-xs text-[#ffd339]/45">
                                       Size {item.size}
 
                                       {item.toppings.length >
@@ -468,7 +468,7 @@ export default function OrdersPage() {
                                   </div>
                                 </div>
 
-                                <span className="shrink-0 text-sm font-semibold text-[#704329]">
+                                <span className="shrink-0 text-sm font-semibold text-[#ffd339]">
                                   {formatPrice(
                                     item.unitPrice *
                                       item.quantity,
@@ -482,33 +482,33 @@ export default function OrdersPage() {
 
                       {/* META */}
                       <div className="lg:min-w-55">
-                        <div className="rounded-2xl border border-[#eadfd5] bg-white p-4">
+                        <div className="rounded-2xl border border-[#363636] bg-[#202020] p-4">
                           <div className="flex items-center justify-between gap-4 text-xs">
-                            <span className="text-[#704329]/45">
+                            <span className="text-[#ffd339]/45">
                               Số lượng
                             </span>
 
-                            <span className="font-semibold text-[#3f2417]">
+                            <span className="font-semibold text-[#f5f5f5]">
                               {totalQuantity} món
                             </span>
                           </div>
 
                           <div className="mt-3 flex items-center justify-between gap-4 text-xs">
-                            <span className="text-[#704329]/45">
+                            <span className="text-[#ffd339]/45">
                               Thanh toán
                             </span>
 
-                            <span className="font-semibold text-[#3f2417]">
+                            <span className="font-semibold text-[#f5f5f5]">
                               {order.paymentMethod}
                             </span>
                           </div>
 
                           <div className="mt-3 flex items-center justify-between gap-4 text-xs">
-                            <span className="text-[#704329]/45">
+                            <span className="text-[#ffd339]/45">
                               Trạng thái
                             </span>
 
-                            <span className="font-semibold text-[#704329]">
+                            <span className="font-semibold text-[#ffd339]">
                               {statusInfo.label}
                             </span>
                           </div>
@@ -518,7 +518,7 @@ export default function OrdersPage() {
                             onClick={() =>
                               setSelectedOrder(order)
                             }
-                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#704329] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#5b3522] active:scale-[0.98]"
+                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd339] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#ffe16c] active:scale-[0.98]"
                           >
                             <Eye size={15} />
                             Xem chi tiết
@@ -540,7 +540,7 @@ export default function OrdersPage() {
                     </div>
 
                     {/* STATUS DESCRIPTION */}
-                    <div className="mt-5 flex items-center gap-2 border-t border-[#eadfd5] pt-4 text-xs text-[#704329]/50">
+                    <div className="mt-5 flex items-center gap-2 border-t border-[#363636] pt-4 text-xs text-[#ffd339]/50">
                       <StatusIcon
                         size={14}
                         className="shrink-0"
@@ -557,18 +557,18 @@ export default function OrdersPage() {
         {/* =========================================================
             FOOTER NOTE
         ========================================================== */}
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#eadfd5] bg-[#f8f1ea] px-5 py-4 sm:flex-row">
+        <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#363636] bg-[#252525] px-5 py-4 sm:flex-row">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#704329]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#202020] text-[#ffd339]">
               <ShoppingBag size={16} />
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#3f2417]">
+              <p className="text-xs font-semibold text-[#f5f5f5]">
                 Muốn đặt thêm?
               </p>
 
-              <p className="mt-0.5 text-[11px] text-[#704329]/45">
+              <p className="mt-0.5 text-[11px] text-[#ffd339]/45">
                 Khám phá menu và tạo đơn hàng mới.
               </p>
             </div>
@@ -576,7 +576,7 @@ export default function OrdersPage() {
 
           <Link
             href="/menu"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#704329] transition hover:text-[#b86f38]"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffd339] transition hover:text-[#ffcf24]"
           >
             Xem menu
             <ArrowRight size={14} />
@@ -589,20 +589,20 @@ export default function OrdersPage() {
       ========================================================== */}
       {selectedOrder && (
         <div
-          className="fixed inset-0 z-80 flex items-center justify-center bg-[#3f2417]/45 px-4 py-6 backdrop-blur-sm"
+          className="fixed inset-0 z-80 flex items-center justify-center bg-[#161616]/45 px-4 py-6 backdrop-blur-sm"
           onClick={() => setSelectedOrder(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-[#eadfd5] bg-white shadow-[0_30px_90px_rgba(63,36,23,0.2)]"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-[#363636] bg-[#202020] shadow-[0_30px_90px_rgba(63,36,23,0.2)]"
             onClick={(event) =>
               event.stopPropagation()
             }
           >
             {/* MODAL HEADER */}
-            <div className="bg-[#3f2417] px-6 py-6 text-white">
+            <div className="bg-[#161616] px-6 py-6 text-white">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e8a15a]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffd339]">
                     Order detail
                   </p>
 
@@ -627,7 +627,7 @@ export default function OrdersPage() {
                     setSelectedOrder(null)
                   }
                   aria-label="Đóng chi tiết đơn hàng"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/70 transition hover:bg-white/15 hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#202020]/10 text-white/70 transition hover:bg-[#202020]/15 hover:text-white"
                 >
                   ×
                 </button>
@@ -664,7 +664,7 @@ export default function OrdersPage() {
 
               {/* ITEMS */}
               <div className="mt-6">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#704329]/40">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ffd339]/40">
                   Chi tiết món
                 </p>
 
@@ -673,33 +673,33 @@ export default function OrdersPage() {
                     (item, itemIndex) => (
                       <div
                         key={`${selectedOrder.id}-detail-${item.id}-${itemIndex}`}
-                        className="flex items-center justify-between gap-4 rounded-2xl bg-[#fcfaf7] px-4 py-3.5"
+                        className="flex items-center justify-between gap-4 rounded-2xl bg-[#111111] px-4 py-3.5"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#3f2417]">
+                          <p className="text-sm font-semibold text-[#f5f5f5]">
                             {item.name}
                           </p>
 
-                          <p className="mt-1 text-xs text-[#704329]/45">
+                          <p className="mt-1 text-xs text-[#ffd339]/45">
                             Size {item.size} ·{" "}
                             {item.quantity} món
                           </p>
 
                           {item.toppings.length > 0 && (
-                            <p className="mt-1 text-xs text-[#704329]/40">
+                            <p className="mt-1 text-xs text-[#ffd339]/40">
                               Topping:{" "}
                               {item.toppings.join(", ")}
                             </p>
                           )}
 
                           {item.note && (
-                            <p className="mt-1 text-xs text-[#704329]/40">
+                            <p className="mt-1 text-xs text-[#ffd339]/40">
                               Ghi chú: {item.note}
                             </p>
                           )}
                         </div>
 
-                        <span className="shrink-0 text-sm font-semibold text-[#704329]">
+                        <span className="shrink-0 text-sm font-semibold text-[#ffd339]">
                           {formatPrice(
                             item.unitPrice *
                               item.quantity,
@@ -712,15 +712,15 @@ export default function OrdersPage() {
               </div>
 
               {/* SUMMARY */}
-              <div className="my-6 h-px bg-[#eadfd5]" />
+              <div className="my-6 h-px bg-[#3a3a3a]" />
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#704329]/55">
+                  <span className="text-[#ffd339]/55">
                     Số lượng
                   </span>
 
-                  <span className="font-semibold text-[#3f2417]">
+                  <span className="font-semibold text-[#f5f5f5]">
                     {getTotalQuantity(
                       selectedOrder,
                     )}{" "}
@@ -729,21 +729,21 @@ export default function OrdersPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#704329]/55">
+                  <span className="text-[#ffd339]/55">
                     Phương thức thanh toán
                   </span>
 
-                  <span className="font-semibold text-[#3f2417]">
+                  <span className="font-semibold text-[#f5f5f5]">
                     {selectedOrder.paymentMethod}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-sm font-semibold text-[#3f2417]">
+                  <span className="text-sm font-semibold text-[#f5f5f5]">
                     Tổng cộng
                   </span>
 
-                  <span className="text-2xl font-bold tracking-[-0.03em] text-[#704329]">
+                  <span className="text-2xl font-bold tracking-[-0.03em] text-[#ffd339]">
                     {formatPrice(
                       selectedOrder.total,
                     )}
@@ -757,7 +757,7 @@ export default function OrdersPage() {
                 onClick={() =>
                   setSelectedOrder(null)
                 }
-                className="mt-6 flex h-12 w-full items-center justify-center rounded-2xl border border-[#d9c4b2] bg-white text-sm font-semibold text-[#704329] transition hover:bg-[#f8f1ea]"
+                className="mt-6 flex h-12 w-full items-center justify-center rounded-2xl border border-[#4a4a4a] bg-[#202020] text-sm font-semibold text-[#ffd339] transition hover:bg-[#252525]"
               >
                 Đóng
               </button>

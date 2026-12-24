@@ -2,7 +2,7 @@
 
 ## v1.0.0
 
-BrewLite: ứng dụng đặt đồ uống không dùng tiền mặt (NestJS + Next.js + PostgreSQL), đáp ứng 10 Task của đề.
+Bi Kaffee: ứng dụng đặt đồ uống không dùng tiền mặt (NestJS + Next.js + PostgreSQL), đáp ứng 10 Task của đề.
 
 ### Tính năng
 - Menu, chi tiết sản phẩm, chọn size và topping, giỏ hàng có giới hạn theo tồn kho.

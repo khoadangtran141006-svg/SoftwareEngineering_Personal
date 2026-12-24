@@ -1,4 +1,8 @@
+"use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getProducts } from "@/services/products";
+import type { Product } from "@/types/product";
 import {
   ArrowRight,
   Check,
@@ -13,36 +17,6 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-
-const featuredProducts = [
-  {
-    id: 1,
-    name: "Cà phê sữa",
-    description: "Đậm đà, thơm béo và cân bằng.",
-    price: "30.000đ",
-    image:
-      "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=85",
-    tag: "Bán chạy",
-  },
-  {
-    id: 2,
-    name: "Cà phê đen",
-    description: "Hương cà phê nguyên bản mạnh mẽ.",
-    price: "25.000đ",
-    image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85",
-    tag: "Classic",
-  },
-  {
-    id: 3,
-    name: "Bạc xỉu",
-    description: "Mềm mại, béo ngậy và dễ uống.",
-    price: "35.000đ",
-    image:
-      "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=900&q=85",
-    tag: "Được yêu thích",
-  },
-];
 
 const benefits = [
   {
@@ -62,36 +36,19 @@ const benefits = [
   },
 ];
 
-const categories = [
-  {
-    title: "Coffee",
-    subtitle: "Đậm đà & nguyên bản",
-    image:
-      "https://images.unsplash.com/photo-1498804103079-a6351b050096?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    title: "Tea",
-    subtitle: "Thanh mát mỗi ngày",
-    image:
-      "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    title: "Milk Tea",
-    subtitle: "Ngọt ngào & béo mịn",
-    image:
-      "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=1000&q=85",
-  },
-];
-
 export default function HomePage() {
+  const [products,setProducts]=useState<Product[]>([]);
+  useEffect(()=>{const timer=window.setTimeout(()=>void getProducts().then(setProducts).catch(()=>setProducts([])),0);return()=>window.clearTimeout(timer)},[]);
+  const featuredProducts=products.slice(0,3).map(product=>({id:product.id,name:product.name,description:product.description||product.categoryName||"Pha chế tại Bi Kaffee",price:`${Number(product.price).toLocaleString("vi-VN")} ₫`,image:product.imageUrl,tag:product.categoryName||"Bi Kaffee"}));
+  const categories=Array.from(new Map(products.map(p=>[p.categoryId??p.category,{title:p.categoryName??p.category,subtitle:"Khám phá các món trong danh mục",image:p.imageUrl}])).values());
   return (
-    <main className="overflow-hidden bg-[#fcfaf7] text-[#241711]">
+    <main className="overflow-hidden bg-[#111111] text-[#f5f5f5]">
       {/* =========================================================
           HERO
       ========================================================= */}
       <section className="px-4 pb-6 pt-4 sm:px-6 lg:px-8 lg:pt-6">
         <div className="mx-auto max-w-7xl">
-          <div className="relative min-h-[560px] overflow-hidden rounded-[28px] bg-[#3f2417] sm:min-h-[620px] lg:min-h-[650px]">
+          <div className="relative min-h-[560px] overflow-hidden rounded-[28px] bg-[#161616] sm:min-h-[620px] lg:min-h-[650px]">
             {/* Background image */}
             <div
               className="absolute inset-0 bg-cover bg-center"
@@ -105,19 +62,19 @@ export default function HomePage() {
             <div className="absolute inset-0 bg-gradient-to-r from-[#21120c]/90 via-[#21120c]/65 to-[#21120c]/10" />
 
             {/* Decorative glow */}
-            <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#e8a15a]/20 blur-3xl" />
+            <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#ffd339]/20 blur-3xl" />
 
             <div className="relative flex min-h-[560px] items-center px-7 py-16 sm:px-12 lg:min-h-[650px] lg:px-20">
               <div className="max-w-2xl">
-                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur-md">
+                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#202020]/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur-md">
                   <Sparkles size={14} />
-                  More than just coffee
+                  Cà phê ngon, mỗi ngày
                 </div>
 
                 <h1 className="max-w-xl text-5xl font-semibold leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-8xl">
                   Good Coffee
                   <br />
-                  <span className="text-[#efb36f]">Better Days</span>
+                  <span className="text-[#ffdf69]">Better Days</span>
                 </h1>
 
                 <p className="mt-7 max-w-lg text-base leading-7 text-white/75 sm:text-lg">
@@ -128,7 +85,7 @@ export default function HomePage() {
                 <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                   <Link
                     href="/menu"
-                    className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#e8a15a] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#efb36f]"
+                    className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#ffd339] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ffdf69]"
                   >
                     Khám phá menu
                     <ArrowRight
@@ -139,7 +96,7 @@ export default function HomePage() {
 
                   <a
                     href="#featured"
-                    className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-md transition-all duration-300 hover:bg-white/15"
+                    className="inline-flex items-center justify-center rounded-full border border-white/25 bg-[#202020]/10 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-md transition-all duration-300 hover:bg-[#202020]/15"
                   >
                     Xem món nổi bật
                   </a>
@@ -147,12 +104,12 @@ export default function HomePage() {
 
                 <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs text-white/65">
                   <span className="flex items-center gap-2">
-                    <Check size={15} className="text-[#efb36f]" />
+                    <Check size={15} className="text-[#ffdf69]" />
                     Thanh toán không tiền mặt
                   </span>
 
                   <span className="flex items-center gap-2">
-                    <Check size={15} className="text-[#efb36f]" />
+                    <Check size={15} className="text-[#ffdf69]" />
                     Đặt món nhanh
                   </span>
                 </div>
@@ -160,9 +117,9 @@ export default function HomePage() {
             </div>
 
             {/* Floating rating card */}
-            <div className="absolute bottom-6 right-6 hidden rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-xl sm:block lg:bottom-10 lg:right-10">
+            <div className="absolute bottom-6 right-6 hidden rounded-2xl border border-white/15 bg-[#202020]/10 p-4 backdrop-blur-xl sm:block lg:bottom-10 lg:right-10">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efb36f] text-[#3f2417]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#ffdf69] text-[#f5f5f5]">
                   <Heart size={19} fill="currentColor" />
                 </div>
 
@@ -191,14 +148,14 @@ export default function HomePage() {
             return (
               <div
                 key={benefit.title}
-                className="group flex items-center gap-4 rounded-2xl border border-[#eadfd5] bg-white/60 px-5 py-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-[0_15px_40px_rgba(63,36,23,0.07)]"
+                className="group flex items-center gap-4 rounded-2xl border border-[#363636] bg-[#202020]/60 px-5 py-5 transition-all duration-300 hover:-translate-y-1 hover:bg-[#202020] hover:shadow-[0_15px_40px_rgba(63,36,23,0.07)]"
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f3e9de] text-[#704329] transition-colors duration-300 group-hover:bg-[#e8d5c3]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1b1b1b] text-[#ffd339] transition-colors duration-300 group-hover:bg-[#e8d5c3]">
                   <Icon size={20} strokeWidth={1.8} />
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-[#3f2417]">
+                  <h3 className="text-sm font-semibold text-[#f5f5f5]">
                     {benefit.title}
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-[#9a8b80]">
@@ -218,23 +175,23 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#9a6546]">
-                BrewLite selection
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#ffd339]">
+                Bi Kaffee selection
               </p>
 
-              <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#3f2417] sm:text-5xl">
+              <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#f5f5f5] sm:text-5xl">
                 Món được yêu thích
               </h2>
 
-              <p className="mt-4 max-w-xl text-sm leading-6 text-[#806f64] sm:text-base">
-                Những lựa chọn quen thuộc được BrewLite chuẩn bị để bạn bắt
+              <p className="mt-4 max-w-xl text-sm leading-6 text-[#c8c8c8] sm:text-base">
+                Những lựa chọn quen thuộc được Bi Kaffee chuẩn bị để bạn bắt
                 đầu một ngày thật dễ chịu.
               </p>
             </div>
 
             <Link
               href="/menu"
-              className="group inline-flex items-center gap-2 text-sm font-semibold text-[#704329]"
+              className="group inline-flex items-center gap-2 text-sm font-semibold text-[#ffd339]"
             >
               Xem toàn bộ menu
               <ChevronRight
@@ -249,7 +206,7 @@ export default function HomePage() {
               <Link
                 href={`/products/${product.id}`}
                 key={product.id}
-                className="group overflow-hidden rounded-[24px] border border-[#eadfd5] bg-white transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_25px_60px_rgba(63,36,23,0.10)]"
+                className="group overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_25px_60px_rgba(63,36,23,0.10)]"
               >
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <div
@@ -259,13 +216,13 @@ export default function HomePage() {
                     }}
                   />
 
-                  <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#704329] backdrop-blur-md">
+                  <div className="absolute left-4 top-4 rounded-full bg-[#202020]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#ffd339] backdrop-blur-md">
                     {product.tag}
                   </div>
 
                   <div
   aria-label={`Yêu thích ${product.name}`}
-  className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#704329] backdrop-blur-md transition-all hover:bg-white"
+  className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#202020]/90 text-[#ffd339] backdrop-blur-md transition-all hover:bg-[#202020]"
 >
   <Heart size={16} />
 </div>
@@ -274,7 +231,7 @@ export default function HomePage() {
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#3f2417]">
+                      <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#f5f5f5]">
                         {product.name}
                       </h3>
 
@@ -283,17 +240,17 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    <div className="shrink-0 text-sm font-bold text-[#704329]">
+                    <div className="shrink-0 text-sm font-bold text-[#ffd339]">
                       {product.price}
                     </div>
                   </div>
 
                   <div className="mt-5 flex items-center justify-between border-t border-[#f0e7df] pt-4">
-                    <span className="text-xs font-medium text-[#a3948b]">
-                      Từ 25.000đ
+                    <span className="text-xs font-medium text-[#a0a0a0]">
+                      Từ {product.price}
                     </span>
 
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#5a321f] text-white transition-transform duration-300 group-hover:scale-110">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ffd339] text-black transition-transform duration-300 group-hover:scale-110">
                       <ArrowRight size={16} />
                     </span>
                   </div>
@@ -310,11 +267,11 @@ export default function HomePage() {
       <section className="px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
         <div className="mx-auto max-w-7xl">
           <div className="mb-10 text-center">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#9a6546]">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#ffd339]">
               Discover your favorite
             </p>
 
-            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#3f2417] sm:text-5xl">
+            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#f5f5f5] sm:text-5xl">
               Chọn theo sở thích
             </h2>
           </div>
@@ -347,7 +304,7 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-all group-hover:bg-[#e8a15a]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#202020]/15 text-white backdrop-blur-md transition-all group-hover:bg-[#ffd339]">
                       <ArrowRight size={17} />
                     </div>
                   </div>
@@ -364,34 +321,34 @@ export default function HomePage() {
       <section className="px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
         <div className="mx-auto max-w-7xl">
           <div className="relative overflow-hidden rounded-[28px] bg-[#f1e7dc]">
-            <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#e8a15a]/20 blur-3xl" />
-            <div className="absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-[#704329]/10 blur-3xl" />
+            <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#ffd339]/20 blur-3xl" />
+            <div className="absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-[#ffd339]/10 blur-3xl" />
 
             <div className="relative grid items-center gap-10 px-7 py-14 sm:px-12 lg:grid-cols-2 lg:px-20 lg:py-20">
               <div>
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5a321f] text-white">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ffd339] text-black">
                   <Coffee size={21} />
                 </div>
 
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9a6546]">
-                  The BrewLite experience
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#ffd339]">
+                  The Bi Kaffee experience
                 </p>
 
-                <h2 className="mt-4 max-w-lg text-4xl font-semibold leading-tight tracking-[-0.04em] text-[#3f2417] sm:text-5xl">
+                <h2 className="mt-4 max-w-lg text-4xl font-semibold leading-tight tracking-[-0.04em] text-[#f5f5f5] sm:text-5xl">
                   Một ly cà phê.
                   <br />
                   Một khoảnh khắc của riêng bạn.
                 </h2>
 
-                <p className="mt-5 max-w-lg text-sm leading-7 text-[#806f64] sm:text-base">
-                  BrewLite được tạo ra để việc đặt cà phê trở nên đơn giản,
+                <p className="mt-5 max-w-lg text-sm leading-7 text-[#c8c8c8] sm:text-base">
+                  Bi Kaffee được tạo ra để việc đặt cà phê trở nên đơn giản,
                   nhanh chóng và dễ chịu — từ lúc chọn món cho đến khi bạn cầm
                   ly cà phê trên tay.
                 </p>
 
                 <Link
                   href="/menu"
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#5a321f] px-6 py-3.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#704329]"
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#ffd339] px-6 py-3.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#ffd339]"
                 >
                   Bắt đầu đặt món
                   <ArrowRight size={17} />
@@ -409,14 +366,14 @@ export default function HomePage() {
                   />
                 </div>
 
-                <div className="absolute -bottom-5 -left-5 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-md">
+                <div className="absolute -bottom-5 -left-5 rounded-2xl border border-white/70 bg-[#202020]/90 p-4 shadow-xl backdrop-blur-md">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f3e9de] text-[#704329]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1b] text-[#ffd339]">
                       <Clock3 size={18} />
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold text-[#3f2417]">
+                      <p className="text-xs font-semibold text-[#f5f5f5]">
                         Đặt món nhanh
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#9a8b80]">
@@ -434,15 +391,15 @@ export default function HomePage() {
       {/* =========================================================
           TRUST
       ========================================================= */}
-      <section className="border-y border-[#eadfd5] bg-white/50 px-4 py-14 sm:px-6 lg:px-8">
+      <section className="border-y border-[#363636] bg-[#202020]/50 px-4 py-14 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-3">
           <div className="text-center">
             <ShieldCheck
-              className="mx-auto text-[#704329]"
+              className="mx-auto text-[#ffd339]"
               size={25}
               strokeWidth={1.7}
             />
-            <h3 className="mt-3 text-sm font-semibold text-[#3f2417]">
+            <h3 className="mt-3 text-sm font-semibold text-[#f5f5f5]">
               Thanh toán an toàn
             </h3>
             <p className="mt-1 text-xs text-[#9a8b80]">
@@ -452,11 +409,11 @@ export default function HomePage() {
 
           <div className="text-center">
             <ShoppingBag
-              className="mx-auto text-[#704329]"
+              className="mx-auto text-[#ffd339]"
               size={25}
               strokeWidth={1.7}
             />
-            <h3 className="mt-3 text-sm font-semibold text-[#3f2417]">
+            <h3 className="mt-3 text-sm font-semibold text-[#f5f5f5]">
               Đặt món dễ dàng
             </h3>
             <p className="mt-1 text-xs text-[#9a8b80]">
@@ -466,11 +423,11 @@ export default function HomePage() {
 
           <div className="text-center">
             <MapPin
-              className="mx-auto text-[#704329]"
+              className="mx-auto text-[#ffd339]"
               size={25}
               strokeWidth={1.7}
             />
-            <h3 className="mt-3 text-sm font-semibold text-[#3f2417]">
+            <h3 className="mt-3 text-sm font-semibold text-[#f5f5f5]">
               Sẵn sàng nhận món
             </h3>
             <p className="mt-1 text-xs text-[#9a8b80]">

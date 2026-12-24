@@ -34,8 +34,20 @@ export class OrderItem {
   @Column({ type: 'integer' })
   productId!: number;
 
-  @Column({ type: 'varchar', length: 1 })
+  @Column({ type: 'varchar', length: 12 })
   size!: string;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  productNameSnapshot!: string | null;
+
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  sizeNameSnapshot!: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  unitPriceSnapshot!: number | null;
+
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  toppingSnapshots!: Array<{ name: string; price: number }>;
 
   @Column({ type: 'integer' })
   quantity!: number;

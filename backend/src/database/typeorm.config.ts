@@ -3,9 +3,16 @@ import type { ConfigService } from '@nestjs/config';
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 import { InitialSchema1760000000000 } from './migrations/1760000000000-initial-schema.js';
+import { AccountRoles1800000000000 } from './migrations/1800000000000-account-roles.js';
+import { StoreManagement1801000000000 } from './migrations/1801000000000-store-management.js';
+import { RepairProductCategoryAndPromotion1802000000000 } from './migrations/1802000000000-repair-product-category-and-promotion.js';
+import { StaffPin1803000000000 } from './migrations/1803000000000-staff-pin.js';
+import { SalesChannelsAndShiftLinks1804000000000 } from './migrations/1804000000000-sales-channels-and-shift-links.js';
+import { OwnerOperations1805000000000 } from './migrations/1805000000000-owner-operations.js';
+import { SheetsOutbox1806000000000 } from './migrations/1806000000000-sheets-outbox.js';
 
 /** Danh sách migration của các bảng do TypeORM quản lý (bảng products do Prisma quản lý). */
-export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000];
+export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000, AccountRoles1800000000000, StoreManagement1801000000000, RepairProductCategoryAndPromotion1802000000000, StaffPin1803000000000, SalesChannelsAndShiftLinks1804000000000, OwnerOperations1805000000000, SheetsOutbox1806000000000];
 
 /**
  * Cấu hình kết nối TypeORM.

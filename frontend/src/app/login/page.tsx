@@ -1,324 +1,121 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Eye, EyeOff, LockKeyhole } from "lucide-react";
-import { FormEvent, Suspense, useState } from "react";
-import { signIn } from "@/services/auth";
-import { EMAIL_PATTERN } from "@/lib/email";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useState } from "react";
+import { ArrowLeft, Coffee, UserRound, ShieldCheck, Delete, KeyRound } from "lucide-react";
+import { signIn, signInStaff, signOut, type AuthUser } from "@/services/auth";
 
-const PASSWORD_MIN_LENGTH = 8;
+type Mode = "CUSTOMER" | "STAFF" | "OWNER";
+const modes: Array<{ id: Mode; title: string; detail: string }> = [
+  { id: "CUSTOMER", title: "Khách hàng", detail: "Đặt món và theo dõi đơn" },
+  { id: "STAFF", title: "Nhân viên", detail: "Đăng nhập bằng mã và PIN" },
+  { id: "OWNER", title: "Chủ quán", detail: "Quản lý Bi Kaffee" },
+];
 
 export default function LoginPage() {
-  return <Suspense fallback={<main className="h-dvh bg-[#f3e9de]" />}><LoginContent /></Suspense>;
+  return <Suspense fallback={<main className="min-h-dvh bg-[#111]" />}><LoginContent /></Suspense>;
 }
 
 function LoginContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const search = useSearchParams();
+  const [mode, setMode] = useState<Mode>("CUSTOMER");
+  const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [emailError, setEmailError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const registeredNotice = searchParams.get("registered") === "1"
-    ? "Đăng ký thành công. Hãy đăng nhập bằng tài khoản vừa tạo."
-    : "";
+  const [staffCode, setStaffCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const switching = search.get("switch") === "1";
 
-  function validateEmail(value: string) {
-    const message = !value.trim()
-      ? "Vui l\u00f2ng \u0111i\u1ec1n th\u00f4ng tin"
-      : EMAIL_PATTERN.test(value.trim()) ? "" : "Email kh\u00f4ng h\u1ee3p l\u1ec7";
-    setEmailError(message);
-    return !message;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const saved = window.localStorage.getItem("bike-selected-role");
+      if (saved === "CUSTOMER" || saved === "STAFF" || saved === "OWNER") setMode(saved);
+      if (switching) signOut();
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [switching]);
+
+  function selectMode(next: Mode) {
+    setMode(next);
+    window.localStorage.setItem("bike-selected-role", next);
+    setMessage("");
   }
 
-  function validatePassword(value: string) {
-    const message = !value
-      ? "Vui l\u00f2ng \u0111i\u1ec1n th\u00f4ng tin"
-      : value.length >= PASSWORD_MIN_LENGTH
-        ? ""
-        : `M\u1eadt kh\u1ea9u ph\u1ea3i c\u00f3 \u00edt nh\u1ea5t ${PASSWORD_MIN_LENGTH} k\u00fd t\u1ef1`;
-    setPasswordError(message);
-    return !message;
+  function pressDigit(digit: string) {
+    setPin((current) => current.length < 6 ? current + digit : current);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    const validEmail = validateEmail(email);
-    const validPassword = validatePassword(password);
-    if (!validEmail || !validPassword) {
-      if (!email.trim() || !password) setError("Vui l\u00f2ng \u0111i\u1ec1n email v\u00e0 m\u1eadt kh\u1ea9u.");
-      return;
-    }
-    setSubmitting(true);
+    setMessage("");
+    setBusy(true);
     try {
-      await signIn(email.trim(), password);
-      const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/menu");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "\u0110\u0103ng nh\u1eadp th\u1ea5t b\u1ea1i");
+      let user: AuthUser;
+      if (mode === "STAFF") {
+        if (!/^\d{6}$/.test(pin)) throw new Error("PIN phải có đúng 6 chữ số.");
+        user = await signInStaff(staffCode.trim(), pin, remember);
+      } else {
+        user = await signIn(email.trim(), password, remember);
+      }
+      if (user.role !== mode) {
+        signOut();
+        throw new Error("Tài khoản này không thuộc vai trò đã chọn. Hãy đổi vai trò rồi đăng nhập lại.");
+      }
+      window.localStorage.setItem("bike-selected-role", mode);
+      const next = search.get("next");
+      if (user.mustChangePin || user.mustChangePassword) router.replace("/staff");
+      else router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : mode === "CUSTOMER" ? "/menu" : "/staff");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Đăng nhập không thành công.");
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
-  return (
-    <main className="h-dvh overflow-hidden bg-[#f3e9de]">
-      <div className="relative mx-auto flex h-full min-h-0 max-w-none overflow-hidden rounded-none bg-[#fcfaf7] shadow-[0_25px_80px_rgba(63,36,23,0.12)]">
-        {/* =====================================================
-            LEFT BRAND PANEL
-        ====================================================== */}
-        <section className="relative hidden overflow-hidden bg-[#3f2417] lg:flex lg:w-[48%] lg:flex-col lg:justify-between">
-          {/* Decorative circles */}
-          <div className="absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full border border-white/[0.08]" />
+  if (!ready) return <main className="min-h-dvh bg-[#111]" />;
+  return <main className="min-h-dvh bg-[#111] px-4 py-6 text-white sm:grid sm:place-items-center sm:px-6">
+    <div className="mx-auto w-full max-w-3xl">
+      <Link href="/" className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-[#ffd339]"><ArrowLeft size={17}/> Về trang chủ</Link>
+      <section className="mt-5 rounded-[28px] border border-white/10 bg-[#1b1b1b] p-5 shadow-2xl sm:p-9">
+        <header className="flex items-center gap-3">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#ffd339] text-[#111]"><Coffee size={25}/></span>
+          <div><p className="text-xl font-black tracking-tight">Bi Kaffee</p><p className="text-sm text-white/65">Chọn cách đăng nhập</p></div>
+        </header>
+        <div className="mt-7 grid gap-3 sm:grid-cols-3" role="group" aria-label="Chọn vai trò đăng nhập">
+          {modes.map((item) => <button key={item.id} type="button" aria-pressed={mode === item.id} onClick={() => selectMode(item.id)} className={`min-h-24 rounded-2xl border p-4 text-left transition ${mode === item.id ? "border-[#ffd339] bg-[#ffd339] text-[#111]" : "border-white/15 bg-[#252525] text-white hover:border-white/40"}`}>
+            <span className="flex items-center gap-2 font-bold">{item.id === "CUSTOMER" ? <UserRound size={19}/> : item.id === "STAFF" ? <KeyRound size={19}/> : <ShieldCheck size={19}/>} {item.title}</span>
+            <span className={`mt-1 block text-sm ${mode === item.id ? "text-black/70" : "text-white/65"}`}>{item.detail}</span>
+          </button>)}
+        </div>
 
-          <div className="absolute -bottom-48 -right-40 h-[520px] w-[520px] rounded-full border border-white/[0.08]" />
-
-          <div className="absolute right-20 top-24 h-32 w-32 rounded-full bg-[#e8a15a]/10 blur-3xl" />
-
-          <div className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#704329]/20 blur-3xl" />
-
-          {/* Brand */}
-          <div className="relative z-10 px-10 pt-10 xl:px-14 xl:pt-12">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-3"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e8a15a] text-[#3f2417] shadow-lg shadow-black/10">
-                <LockKeyhole size={20} />
-              </div>
-
-              <div>
-                <div className="text-lg font-bold tracking-[-0.02em] text-white">
-                  BrewLite
-                </div>
-
-                <div className="text-[9px] font-medium uppercase tracking-[0.22em] text-white/40">
-                  More than just coffee
-                </div>
-              </div>
-            </Link>
-          </div>
-
-          {/* Main message */}
-          <div className="relative z-10 px-10 xl:px-14">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#e8a15a]">
-              Welcome back
-            </p>
-
-            <h1 className="mt-5 max-w-xl text-5xl font-semibold leading-[1.03] tracking-[-0.06em] text-white xl:text-[64px]">
-              Một ly cà phê ngon,
-              <br />
-              bắt đầu từ một
-              <br />
-              lựa chọn nhỏ.
-            </h1>
-
-            <p className="mt-7 max-w-lg text-sm leading-7 text-white/50">
-              Đăng nhập để tiếp tục đặt món, theo dõi đơn hàng
-              và tận hưởng trải nghiệm BrewLite một cách thuận
-              tiện hơn.
-            </p>
-          </div>
-
-          {/* Bottom */}
-          <div className="relative z-10 flex items-center justify-between px-10 pb-10 text-xs text-white/30 xl:px-14 xl:pb-12">
-            <span>© 2026 BrewLite</span>
-
-            <span>Crafted with ☕ for better days.</span>
-          </div>
-        </section>
-
-        {/* =====================================================
-            RIGHT LOGIN AREA
-        ====================================================== */}
-        <section className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-5 py-4 sm:px-10 lg:px-14 xl:px-20">
-          <div className="w-full max-w-[480px] py-3">
-            {/* Back */}
-            <Link
-              href="/"
-              className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-[#704329]/55 transition hover:text-[#704329]"
-            >
-              <ArrowLeft size={16} />
-              Về trang chủ
-            </Link>
-
-            {/* Login card */}
-            <div className="rounded-[28px] border border-[#eadfd5] bg-white p-6 shadow-[0_20px_60px_rgba(63,36,23,0.08)] sm:p-8">
-              {/* Heading */}
-              <div>
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f3e9de] text-[#704329]">
-                  <LockKeyhole size={21} />
-                </div>
-
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#b86f38]">
-                  Account
-                </p>
-
-                <h2 className="mt-2 text-4xl font-semibold tracking-[-0.055em] text-[#3f2417] sm:text-[42px]">
-                  Đăng nhập
-                </h2>
-
-                <p className="mt-3 text-sm leading-6 text-[#704329]/55">
-                  Chào mừng bạn trở lại với BrewLite. Đăng nhập
-                  để tiếp tục đơn hàng của mình.
-                </p>
-              </div>
-
-              {/* Form */}
-              {registeredNotice && <p role="status" className="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">{registeredNotice}</p>}
-              <form
-                onSubmit={handleSubmit}
-                noValidate
-                className="mt-5 space-y-4"
-              >
-                {/* EMAIL */}
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="mb-2 block text-sm font-semibold text-[#3f2417]"
-                  >
-                    Email
-                  </label>
-
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(event) => {
-                      setError("");
-                      setEmail(event.target.value);
-                      validateEmail(event.target.value);
-                    }}
-                    onBlur={() => validateEmail(email)}
-                    aria-invalid={Boolean(emailError)}
-                    aria-describedby={emailError ? "email-error" : undefined}
-                    required
-                    className={`h-13 w-full rounded-2xl border ${emailError ? "border-red-500" : "border-[#dfd0c3]"} bg-[#fcfaf7] px-4 text-sm text-[#3f2417] outline-none transition placeholder:text-[#704329]/30 focus:border-[#704329]/50 focus:bg-white focus:ring-4 focus:ring-[#704329]/8`}
-                  />
-                  {emailError && <p id="email-error" role="alert" className="mt-1.5 text-xs text-red-700">{emailError}</p>}
-                </div>
-
-                {/* PASSWORD */}
-                <div>
-                  <div className="mb-2 flex items-center justify-between gap-4">
-                    <label
-                      htmlFor="password"
-                      className="text-sm font-semibold text-[#3f2417]"
-                    >
-                      Mật khẩu
-                    </label>
-
-                    <Link
-                      href="/forgot-password"
-                      className="text-xs font-medium text-[#704329]/55 transition hover:text-[#704329]"
-                    >
-                      Quên mật khẩu?
-                    </Link>
-                  </div>
-
-                  <div className="relative">
-                    <input
-                      id="password"
-                      name="password"
-                      type={
-                        showPassword ? "text" : "password"
-                      }
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(event) => {
-                        setError("");
-                        setPassword(event.target.value);
-                        validatePassword(event.target.value);
-                      }}
-                      onBlur={() => validatePassword(password)}
-                      aria-invalid={Boolean(passwordError)}
-                      aria-describedby={passwordError ? "password-error" : undefined}
-                      placeholder="Nhập mật khẩu"
-                      required
-                      className={`h-13 w-full rounded-2xl border ${passwordError ? "border-red-500" : "border-[#dfd0c3]"} bg-[#fcfaf7] px-4 pr-12 text-sm text-[#3f2417] outline-none transition placeholder:text-[#704329]/30 focus:border-[#704329]/50 focus:bg-white focus:ring-4 focus:ring-[#704329]/8`}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setShowPassword(!showPassword)
-                      }
-                      aria-label={
-                        showPassword
-                          ? "Ẩn mật khẩu"
-                          : "Hiện mật khẩu"
-                      }
-                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl text-[#704329]/40 transition hover:bg-[#f3e9de] hover:text-[#704329]"
-                    >
-                      {showPassword ? (
-                        <EyeOff size={18} />
-                      ) : (
-                        <Eye size={18} />
-                      )}
-                    </button>
-                  </div>
-                  {passwordError && <p id="password-error" role="alert" className="mt-1.5 text-xs text-red-700">{passwordError}</p>}
-                </div>
-
-                {/* REMEMBER */}
-                <label className="flex cursor-pointer items-center gap-3">
-                  <input
-                    id="remember"
-                    name="remember"
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-[#d9c4b2] accent-[#704329]"
-                  />
-
-                  <span className="text-sm text-[#704329]/55">
-                    Ghi nhớ đăng nhập
-                  </span>
-                </label>
-
-                {/* SUBMIT */}
-                {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="mt-2 flex h-13 w-full items-center justify-center rounded-2xl bg-[#704329] px-5 text-sm font-semibold text-white shadow-[0_10px_25px_rgba(112,67,41,0.18)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#5b3522] hover:shadow-[0_14px_30px_rgba(112,67,41,0.22)] active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Đăng nhập
-                </button>
-              </form>
-
-              {/* REGISTER */}
-              <div className="mt-7 border-t border-[#eadfd5] pt-6 text-center">
-                <p className="text-sm text-[#704329]/45">
-                  Chưa có tài khoản?
-                </p>
-
-                <Link
-                  href="/register"
-                  className="mt-1.5 inline-flex text-sm font-semibold text-[#704329] transition hover:text-[#b86f38]"
-                >
-                  Tạo tài khoản mới →
-                </Link>
-              </div>
-
-              {/* Security */}
-              <div className="mt-6 rounded-2xl bg-[#f8f1ea] px-4 py-3.5 text-center">
-                <p className="text-[11px] leading-5 text-[#704329]/45">
-                  Thông tin tài khoản của bạn được bảo vệ an
-                  toàn cùng BrewLite.
-                </p>
-              </div>
+        <form onSubmit={submit} className="mx-auto mt-7 max-w-xl space-y-4">
+          {mode === "STAFF" ? <>
+            <label className="block text-sm font-semibold" htmlFor="staff-code">Mã nhân viên
+              <input id="staff-code" autoComplete="username" required maxLength={24} value={staffCode} onChange={(event) => setStaffCode(event.target.value.toUpperCase())} className="mt-2 h-12 w-full rounded-xl border border-white/20 bg-[#111] px-4 text-lg text-white outline-none focus:border-[#ffd339]" placeholder="Ví dụ: NV001"/>
+            </label>
+            <div>
+              <div className="mb-2 flex items-center justify-between"><label htmlFor="staff-pin" className="text-sm font-semibold">PIN 6 số</label><span className="text-xs text-white/60">{pin.length}/6</span></div>
+              <input id="staff-pin" type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{6}" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} className="h-12 w-full rounded-xl border border-white/20 bg-[#111] px-4 text-center text-2xl tracking-[0.7em] text-white outline-none focus:border-[#ffd339]" aria-label="PIN sáu chữ số"/>
+              <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Bàn phím số">{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map((key) => <button key={key} type="button" onClick={() => key === "clear" ? setPin("") : key === "delete" ? setPin((value) => value.slice(0, -1)) : pressDigit(key)} className="h-12 rounded-xl border border-white/10 bg-[#292929] text-lg font-bold text-white hover:border-[#ffd339]" aria-label={key === "clear" ? "Xóa PIN" : key === "delete" ? "Xóa số cuối" : key}>{key === "clear" ? "C" : key === "delete" ? <Delete className="mx-auto" size={18}/> : key}</button>)}</div>
             </div>
-          </div>
-        </section>
-      </div>
-    </main>
-  );
+          </> : <>
+            <label className="block text-sm font-semibold" htmlFor="email">Email<input id="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/20 bg-[#111] px-4 text-white outline-none focus:border-[#ffd339]"/></label>
+            <label className="block text-sm font-semibold" htmlFor="password">Mật khẩu<input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/20 bg-[#111] px-4 text-white outline-none focus:border-[#ffd339]"/></label>
+          </>}
+          <label className="flex items-center gap-2 text-sm text-white/75"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-4 w-4 accent-[#ffd339]"/> Ghi nhớ phiên đăng nhập trên thiết bị này</label>
+          {message && <p role="alert" className="rounded-xl border border-[#ff5a54]/40 bg-[#631f1d] p-3 text-sm text-white">{message}</p>}
+          <button type="submit" disabled={busy} className="h-13 w-full rounded-xl bg-[#ffd339] px-5 font-bold text-[#111] transition hover:bg-[#ffe16c] disabled:opacity-60">{busy ? "Đang đăng nhập…" : "Đăng nhập"}</button>
+          {mode === "CUSTOMER" && <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><Link className="text-[#ffd339] underline" href="/forgot-password">Quên mật khẩu?</Link><Link className="text-[#ffd339] underline" href="/register">Tạo tài khoản khách hàng</Link></div>}
+          {mode === "STAFF" && <p className="text-center text-sm text-white/60">Mã nhân viên và PIN do chủ quán cấp. Liên hệ chủ quán nếu tài khoản bị khóa.</p>}
+          {mode === "OWNER" && <p className="text-center text-sm text-white/60">Chủ quán đăng nhập bằng email và mật khẩu quản trị.</p>}
+        </form>
+      </section>
+    </div>
+  </main>;
 }

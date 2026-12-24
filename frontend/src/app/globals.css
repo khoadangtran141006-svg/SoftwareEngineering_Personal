@@ -2,30 +2,30 @@
 @import "tailwindcss";
 
 :root {
-  --coffee-900: #3f2417;
-  --coffee-800: #5a321f;
-  --coffee-700: #704329;
-  --coffee-600: #845235;
-  --coffee-500: #9a6546;
+  --coffee-900: #151515;
+  --coffee-800: #1b1b1b;
+  --coffee-700: #252525;
+  --coffee-600: #e6b800;
+  --coffee-500: #ffd339;
 
-  --cream-50: #fcfaf7;
-  --cream-100: #f7f1ea;
-  --cream-200: #eee4d8;
+  --cream-50: #111111;
+  --cream-100: #1b1b1b;
+  --cream-200: #292929;
 
-  --orange-500: #e8a15a;
-  --orange-400: #efb36f;
+  --orange-500: #ffd339;
+  --orange-400: #ffdf69;
 
-  --text-primary: #241711;
-  --text-secondary: #806f64;
-  --text-muted: #a3948b;
+  --text-primary: #f5f5f5;
+  --text-secondary: #bdbdbd;
+  --text-muted: #949494;
 
-  --success: #6e9d78;
-  --danger: #c96d5d;
+  --success: #78c58b;
+  --danger: #ff5a54;
 
-  --border: #eadfd5;
+  --border: #3a3a3a;
 
-  --background: #fcfaf7;
-  --foreground: #241711;
+  --background: #111111;
+  --foreground: #f5f5f5;
 }
 
 * {
@@ -67,6 +67,8 @@ a {
 }
 
 ::selection {
-  background: #e8c9ad;
-  color: var(--coffee-900);
+  background: #ffd339;
+  color: #111111;
 }
+
+button[class*="bg-[#ffd339]"] { color: #111111; }

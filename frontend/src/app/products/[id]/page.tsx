@@ -24,9 +24,9 @@ type ProductPageProps = {
 };
 
 type SizeOption = {
-  id: "S" | "M" | "L";
+  id: string;
   label: string;
-  extraPrice: number;
+  price: number;
 };
 
 type ToppingOption = {
@@ -34,42 +34,6 @@ type ToppingOption = {
   name: string;
   price: number;
 };
-
-const sizeOptions: SizeOption[] = [
-  {
-    id: "S",
-    label: "S",
-    extraPrice: 0,
-  },
-  {
-    id: "M",
-    label: "M",
-    extraPrice: 5000,
-  },
-  {
-    id: "L",
-    label: "L",
-    extraPrice: 10000,
-  },
-];
-
-const toppingOptions: ToppingOption[] = [
-  {
-    id: "tran-chau",
-    name: "Trân châu",
-    price: 5000,
-  },
-  {
-    id: "kem-cheese",
-    name: "Kem cheese",
-    price: 8000,
-  },
-  {
-    id: "espresso",
-    name: "Espresso",
-    price: 10000,
-  },
-];
 
 function formatPrice(price: number) {
   return `${price.toLocaleString("vi-VN")}đ`;
@@ -82,7 +46,7 @@ function getCategoryName(category: Product["category"]) {
     "milk-tea": "Trà sữa",
   };
 
-  return categoryMap[category];
+  return categoryMap[category] ?? category;
 }
 
 export default function ProductDetailPage({
@@ -152,13 +116,9 @@ export default function ProductDetailPage({
   // SIZE PRICE
   // =========================================================
 
-  const selectedSizeOption = useMemo(() => {
-    return (
-      sizeOptions.find(
-        (size) => size.id === selectedSize,
-      ) ?? sizeOptions[1]
-    );
-  }, [selectedSize]);
+  const sizeOptions: SizeOption[] = (product?.sizes ?? []).map(s => ({ id: s.code, label: s.name, price: s.price }));
+  const toppingOptions: ToppingOption[] = (product?.toppings ?? []).map(t => ({ id: String(t.id), name: t.name, price: t.price }));
+  const selectedSizeOption = sizeOptions.find(size => size.id === selectedSize) ?? sizeOptions[0];
 
   // =========================================================
   // TOPPING PRICE
@@ -173,7 +133,7 @@ export default function ProductDetailPage({
         (total, topping) => total + topping.price,
         0,
       );
-  }, [selectedToppings]);
+  }, [selectedToppings, toppingOptions]);
 
   // =========================================================
   // PRICE
@@ -182,8 +142,7 @@ export default function ProductDetailPage({
   const basePrice = product?.price ?? 0;
 
   const unitPrice =
-    basePrice +
-    selectedSizeOption.extraPrice +
+    (selectedSizeOption?.price ?? basePrice) +
     selectedToppingTotal;
 
   const totalPrice = unitPrice * quantity;
@@ -288,9 +247,9 @@ export default function ProductDetailPage({
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+      <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
         <div className="mx-auto flex min-h-[650px] max-w-7xl items-center justify-center px-6 sm:px-8 lg:px-10">
-          <div className="flex flex-col items-center gap-4 text-[#704329]">
+          <div className="flex flex-col items-center gap-4 text-[#ffd339]">
             <Loader2
               size={34}
               className="animate-spin"
@@ -311,14 +270,14 @@ export default function ProductDetailPage({
 
   if (error || !product) {
     return (
-      <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+      <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
         <div className="mx-auto flex min-h-[650px] max-w-3xl items-center justify-center px-6">
-          <div className="w-full rounded-[28px] border border-[#eadfd5] bg-white p-8 text-center shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f3e9de] text-[#704329]">
+          <div className="w-full rounded-[28px] border border-[#363636] bg-[#202020] p-8 text-center shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#1b1b1b] text-[#ffd339]">
               <ShoppingCart size={28} />
             </div>
 
-            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#b86f38]">
+            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#ffcf24]">
               Product unavailable
             </p>
 
@@ -326,14 +285,14 @@ export default function ProductDetailPage({
               Không tìm thấy sản phẩm
             </h1>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#704329]/60">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#ffd339]/60">
               {error ||
                 "Sản phẩm bạn đang tìm kiếm không tồn tại."}
             </p>
 
             <Link
               href="/menu"
-              className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-[#704329] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5f3824]"
+              className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-[#ffd339] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5f3824]"
             >
               <ArrowLeft size={16} />
               Quay lại Menu
@@ -349,15 +308,15 @@ export default function ProductDetailPage({
   // =========================================================
 
   return (
-    <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+    <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
       {/* =====================================================
           HEADER / BREADCRUMB
       ====================================================== */}
-      <section className="border-b border-[#eadfd5] bg-[#f3e9de]">
+      <section className="border-b border-[#363636] bg-[#1b1b1b]">
         <div className="mx-auto max-w-7xl px-6 py-6 sm:px-8 lg:px-10">
           <Link
             href="/menu"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#704329]/60 transition hover:text-[#704329]"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffd339]/60 transition hover:text-[#ffd339]"
           >
             <ArrowLeft size={15} />
             Quay lại Menu
@@ -374,8 +333,8 @@ export default function ProductDetailPage({
               IMAGE
           ================================================== */}
           <div className="lg:sticky lg:top-8">
-            <div className="overflow-hidden rounded-[32px] border border-[#eadfd5] bg-white shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
-              <div className="relative aspect-square overflow-hidden bg-[#f3e9de]">
+            <div className="overflow-hidden rounded-[32px] border border-[#363636] bg-[#202020] shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
+              <div className="relative aspect-square overflow-hidden bg-[#1b1b1b]">
                 <Image
                   data-product-hero-image
                   src={product.imageUrl}
@@ -391,31 +350,31 @@ export default function ProductDetailPage({
           {/* =================================================
               DETAILS
           ================================================== */}
-          <div className="rounded-[32px] border border-[#eadfd5] bg-white p-6 shadow-[0_18px_55px_rgba(63,36,23,0.08)] sm:p-8 lg:p-10">
+          <div className="rounded-[32px] border border-[#363636] bg-[#202020] p-6 shadow-[0_18px_55px_rgba(63,36,23,0.08)] sm:p-8 lg:p-10">
             {/* CATEGORY */}
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b86f38]">
-              {getCategoryName(product.category)}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffcf24]">
+              {product.categoryName ?? getCategoryName(product.category)}
             </p>
 
             {/* NAME */}
-            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.045em] text-[#3f2417] sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.045em] text-[#f5f5f5] sm:text-4xl">
               {product.name}
             </h1>
 
             {/* DESCRIPTION */}
-            <p className="mt-4 text-sm leading-7 text-[#704329]/60">
+            <p className="mt-4 text-sm leading-7 text-[#ffd339]/60">
               Thưởng thức {product.name.toLowerCase()} được pha chế
-              theo phong cách BrewLite, phù hợp cho những khoảnh
+              theo phong cách Bi Kaffee, phù hợp cho những khoảnh
               khắc thư giãn trong ngày.
             </p>
 
             {/* BASE PRICE */}
-            <div className="mt-5 text-2xl font-bold text-[#704329]">
+            <div className="mt-5 text-2xl font-bold text-[#ffd339]">
               {formatPrice(product.price)}
             </div>
 
             {/* STOCK */}
-            <div className="mt-3 flex items-center gap-2 text-xs text-[#704329]/50">
+            <div className="mt-3 flex items-center gap-2 text-xs text-[#ffd339]/50">
               <span
                 className={`h-2 w-2 rounded-full ${
                   product.stock > 0
@@ -433,7 +392,7 @@ export default function ProductDetailPage({
                 : "Hết hàng"}
             </div>
 
-            <div className="my-8 h-px bg-[#eadfd5]" />
+            <div className="my-8 h-px bg-[#3a3a3a]" />
 
             {/* =================================================
                 SIZE + TOPPING
@@ -442,11 +401,11 @@ export default function ProductDetailPage({
               {/* SIZE */}
               <div>
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[#3f2417]">
+                  <h2 className="text-sm font-semibold text-[#f5f5f5]">
                     Kích thước
                   </h2>
 
-                  <span className="text-xs text-[#704329]/50">
+                  <span className="text-xs text-[#ffd339]/50">
                     Chọn 1
                   </span>
                 </div>
@@ -456,8 +415,7 @@ export default function ProductDetailPage({
                     const active =
                       selectedSize === size.id;
 
-                    const sizePrice =
-                      product.price + size.extraPrice;
+                    const sizePrice = size.price;
 
                     return (
                       <button
@@ -468,16 +426,16 @@ export default function ProductDetailPage({
                         }
                         className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition-all ${
                           active
-                            ? "border-[#704329] bg-[#704329] text-white shadow-md shadow-[#704329]/15"
-                            : "border-[#eadfd5] bg-white text-[#3f2417] hover:border-[#c9ad97] hover:bg-[#f8f1ea]"
+                            ? "border-[#704329] bg-[#ffd339] text-black shadow-md shadow-[#704329]/15"
+                            : "border-[#363636] bg-[#202020] text-[#f5f5f5] hover:border-[#c9ad97] hover:bg-[#252525]"
                         }`}
                       >
                         <span className="flex items-center gap-3">
                           <span
                             className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                               active
-                                ? "bg-white/15 text-white"
-                                : "bg-[#f3e9de] text-[#704329]"
+                                ? "bg-[#202020]/15 text-white"
+                                : "bg-[#1b1b1b] text-[#ffd339]"
                             }`}
                           >
                             {active ? (
@@ -496,7 +454,7 @@ export default function ProductDetailPage({
                           className={`text-sm font-bold ${
                             active
                               ? "text-[#f6d5ae]"
-                              : "text-[#704329]"
+                              : "text-[#ffd339]"
                           }`}
                         >
                           {formatPrice(sizePrice)}
@@ -510,16 +468,16 @@ export default function ProductDetailPage({
               {/* TOPPING */}
               <div>
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[#3f2417]">
+                  <h2 className="text-sm font-semibold text-[#f5f5f5]">
                     Topping
                   </h2>
 
-                  <span className="text-xs text-[#704329]/50">
+                  <span className="text-xs text-[#ffd339]/50">
                     Có thể chọn nhiều
                   </span>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-[#eadfd5] bg-white">
+                <div className="overflow-hidden rounded-2xl border border-[#363636] bg-[#202020]">
                   {toppingOptions.map(
                     (topping, index) => {
                       const active =
@@ -542,16 +500,16 @@ export default function ProductDetailPage({
                               : ""
                           } ${
                             active
-                              ? "bg-[#f8f1ea]"
-                              : "hover:bg-[#fcfaf7]"
+                              ? "bg-[#252525]"
+                              : "hover:bg-[#111111]"
                           }`}
                         >
                           <span className="flex min-w-0 items-center gap-3">
                             <span
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                                 active
-                                  ? "border-[#704329] bg-[#704329] text-white"
-                                  : "border-[#cdb9a8] bg-white"
+                                  ? "border-[#704329] bg-[#ffd339] text-black"
+                                  : "border-[#cdb9a8] bg-[#202020]"
                               }`}
                             >
                               {active && (
@@ -559,12 +517,12 @@ export default function ProductDetailPage({
                               )}
                             </span>
 
-                            <span className="text-sm font-medium text-[#3f2417]">
+                            <span className="text-sm font-medium text-[#f5f5f5]">
                               {topping.name}
                             </span>
                           </span>
 
-                          <span className="shrink-0 text-sm font-semibold text-[#704329]">
+                          <span className="shrink-0 text-sm font-semibold text-[#ffd339]">
                             +{formatPrice(topping.price)}
                           </span>
                         </button>
@@ -575,23 +533,23 @@ export default function ProductDetailPage({
               </div>
             </div>
 
-            <div className="my-8 h-px bg-[#eadfd5]" />
+            <div className="my-8 h-px bg-[#3a3a3a]" />
 
             {/* =================================================
                 NOTE
             ================================================== */}
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#3f2417]">
+                <h2 className="text-sm font-semibold text-[#f5f5f5]">
                   Ghi chú cho quán
                 </h2>
 
-                <span className="text-xs text-[#704329]/45">
+                <span className="text-xs text-[#ffd339]/45">
                   Không bắt buộc
                 </span>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-[#eadfd5] bg-white transition focus-within:border-[#704329]/40 focus-within:ring-4 focus-within:ring-[#704329]/5">
+              <div className="overflow-hidden rounded-2xl border border-[#363636] bg-[#202020] transition focus-within:border-[#704329]/40 focus-within:ring-4 focus-within:ring-[#704329]/5">
                 <textarea
                   value={note}
                   onChange={(event) =>
@@ -599,30 +557,30 @@ export default function ProductDetailPage({
                   }
                   maxLength={200}
                   rows={3}
-                  placeholder="Ví dụ: Ít đá, 50% đường..."
-                  className="w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-6 text-[#3f2417] outline-none placeholder:text-[#704329]/35"
+                  placeholder="Ví dụ: Ít đá, 50% Ä‘Æ°á»ng..."
+                  className="w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-6 text-[#f5f5f5] outline-none placeholder:text-[#ffd339]/35"
                 />
 
                 <div className="flex justify-end px-4 pb-3">
-                  <span className="text-xs text-[#704329]/40">
+                  <span className="text-xs text-[#ffd339]/40">
                     {note.length}/200
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="my-8 h-px bg-[#eadfd5]" />
+            <div className="my-8 h-px bg-[#3a3a3a]" />
 
             {/* =================================================
                 QUANTITY
             ================================================== */}
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-[#3f2417]">
+                <h2 className="text-sm font-semibold text-[#f5f5f5]">
                   Số lượng
                 </h2>
 
-                <p className="mt-1 text-xs text-[#704329]/50">
+                <p className="mt-1 text-xs text-[#ffd339]/50">
                   Chọn số lượng bạn muốn đặt
                 </p>
               </div>
@@ -633,7 +591,7 @@ export default function ProductDetailPage({
                   onClick={decreaseQuantity}
                   disabled={quantity === 1}
                   aria-label="Giảm số lượng"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadfd5] bg-white text-[#704329] transition hover:border-[#704329]/30 hover:bg-[#f8f1ea] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#363636] bg-[#202020] text-[#ffd339] transition hover:border-[#704329]/30 hover:bg-[#252525] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Minus size={17} />
                 </button>
@@ -647,7 +605,7 @@ export default function ProductDetailPage({
                   onClick={increaseQuantity}
                   disabled={quantity >= product.stock - quantityInCart(cartItems, product.id)}
                   aria-label="Tăng số lượng"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadfd5] bg-white text-[#704329] transition hover:border-[#704329]/30 hover:bg-[#f8f1ea] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#363636] bg-[#202020] text-[#ffd339] transition hover:border-[#704329]/30 hover:bg-[#252525] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Plus size={17} />
                 </button>
@@ -657,13 +615,13 @@ export default function ProductDetailPage({
             {/* =================================================
                 TOTAL
             ================================================== */}
-            <div className="mt-8 border-t border-[#eadfd5] pt-6">
+            <div className="mt-8 border-t border-[#363636] pt-6">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[#704329]/65">
+                <span className="text-sm font-medium text-[#ffd339]/65">
                   Tổng cộng
                 </span>
 
-                <span className="text-2xl font-bold tracking-[-0.03em] text-[#704329]">
+                <span className="text-2xl font-bold tracking-[-0.03em] text-[#ffd339]">
                   {formatPrice(totalPrice)}
                 </span>
               </div>
@@ -680,7 +638,7 @@ export default function ProductDetailPage({
                 product.stock - quantityInCart(cartItems, product.id) <= 0 ||
                 isAddingToCart
               }
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#3f2417] px-6 py-4 text-sm font-semibold text-white transition-all hover:bg-[#704329] disabled:cursor-not-allowed disabled:opacity-80"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#161616] px-6 py-4 text-sm font-semibold text-white transition-all hover:bg-[#ffd339] disabled:cursor-not-allowed disabled:opacity-80"
             >
               {showAddedMessage ? (
                 <>
@@ -709,7 +667,7 @@ export default function ProductDetailPage({
               </p>
             )}
 
-            <p className="mt-3 text-center text-xs text-[#704329]/45">
+            <p className="mt-3 text-center text-xs text-[#ffd339]/45">
               Bạn có thể thay đổi lựa chọn trong giỏ hàng.
             </p>
           </div>

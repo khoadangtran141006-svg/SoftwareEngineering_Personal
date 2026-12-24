@@ -11,6 +11,7 @@ describe('Authentication API (e2e)', () => {
   const auth = {
     register: vi.fn().mockResolvedValue({ id: 1, email: 'test@example.com' }),
     login: vi.fn().mockResolvedValue({ accessToken: 'test-jwt', user: { id: 1, email: 'test@example.com' } }),
+    staffLogin: vi.fn().mockResolvedValue({ accessToken: 'staff-jwt', user: { id: 2, role: 'STAFF', staffCode: 'NV001' } }),
     forgotPassword: vi.fn().mockResolvedValue({ message: 'If the email exists, instructions will be sent.' }),
     resetPassword: vi.fn().mockResolvedValue({ message: 'Password updated.' }),
   };
@@ -39,6 +40,12 @@ describe('Authentication API (e2e)', () => {
       .expect({ id: 1, email: 'test@example.com' });
   });
 
+  it('does not allow public registration to choose OWNER or STAFF role', async () => {
+    await request(app.getHttpServer()).post('/auth/register')
+      .send({ name: 'Escalation', email: 'escalation@example.com', password: 'secret123', role: 'OWNER' })
+      .expect(400);
+  });
+
   it('validates email and password input', async () => {
     await request(app.getHttpServer()).post('/auth/register')
       .send({ name: 'T', email: 'not-an-email', password: 'x' })
@@ -50,6 +57,16 @@ describe('Authentication API (e2e)', () => {
       .send({ email: 'test@example.com', password: 'secret12' })
       .expect(201)
       .expect(({ body }) => expect(body.accessToken).toBe('test-jwt'));
+  });
+
+  it('accepts a staff code and exactly six PIN digits through the staff endpoint', async () => {
+    await request(app.getHttpServer()).post('/auth/staff-login')
+      .send({ staffCode: 'NV001', pin: '123456' })
+      .expect(201)
+      .expect(({ body }) => expect(body.accessToken).toBe('staff-jwt'));
+    await request(app.getHttpServer()).post('/auth/staff-login')
+      .send({ staffCode: 'NV001', pin: '12345' })
+      .expect(400);
   });
 
   it('accepts forgot-password requests and validates reset payloads', async () => {

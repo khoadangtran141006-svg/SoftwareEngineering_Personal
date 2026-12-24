@@ -6,36 +6,44 @@ import { ConfirmPaymentDto } from './dto/confirm-payment.dto.js';
 import { OrdersService } from './orders.service.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
+import { DataSource } from 'typeorm';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(private readonly ordersService: OrdersService, private readonly db: DataSource) {}
 
   @UseGuards(JwtAuthGuard)
   @Post()
   createOrder(@Body() createOrderDto: CreateOrderDto, @Req() request: Request & { user: { id: number } }) {
-    return this.ordersService.createOrder(createOrderDto, request.user.id);
+    return this.ordersService.createOrder(createOrderDto, request.user.id, { salesChannel: 'ONLINE', staffId: null });
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('counter')
+  async createCounterOrder(@Body() dto: CreateOrderDto, @Req() request: Request & { user: { id: number; role: string } }) {
+    await this.assertPermission(request, 'STAFF_SALES');
+    return this.ordersService.createOrder(dto, null, { salesChannel: dto.salesChannel ?? 'IN_STORE', staffId: request.user.id });
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('staff')
-  findActiveForStaff(@Req() request: Request & { user: { role: string } }) {
-    this.assertStaff(request);
+  async findActiveForStaff(@Req() request: Request & { user: { id:number; role: string } }) {
+    await this.assertPermission(request, 'STAFF_KITCHEN');
     return this.ordersService.findActiveForStaff();
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('staff/unpaid')
-  findUnpaid(@Req() request: Request & { user: { role: string } }) {
-    this.assertStaff(request);
+  async findUnpaid(@Req() request: Request & { user: { id:number; role: string } }) {
+    await this.assertPermission(request, 'STAFF_SALES');
     return this.ordersService.findUnpaidForStaff();
   }
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id/confirm-payment')
-  confirmPayment(@Param('id', ParseIntPipe) id: number, @Body() body: ConfirmPaymentDto, @Req() request: Request & { user: { role: string } }) {
-    this.assertStaff(request);
-    return this.ordersService.confirmPayment(id, body.method);
+  async confirmPayment(@Param('id', ParseIntPipe) id: number, @Body() body: ConfirmPaymentDto, @Req() request: Request & { user: { id:number; role: string } }) {
+    await this.assertPermission(request, 'STAFF_SALES');
+    return this.ordersService.confirmPayment(id, body.method, request.user.id);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -52,12 +60,15 @@ export class OrdersController {
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id/status')
-  updateStatus(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateOrderStatusDto, @Req() request: Request & { user: { role: string } }) {
-    this.assertStaff(request);
-    return this.ordersService.updateStatus(id, body.status);
+  async updateStatus(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateOrderStatusDto, @Req() request: Request & { user: { id:number; role: string } }) {
+    await this.assertPermission(request, 'STAFF_KITCHEN');
+    return this.ordersService.updateStatus(id, body.status, request.user.id);
   }
 
-  private assertStaff(request: { user: { role: string } }) {
-    if (request.user.role !== 'STAFF') throw new ForbiddenException('Chỉ nhân viên mới được thực hiện thao tác này');
+  private async assertPermission(request: { user: { id:number; role: string } }, permission:string) {
+    if (!['STAFF', 'OWNER'].includes(request.user.role)) throw new ForbiddenException('Chỉ nhân viên được thực hiện thao tác này');
+    if (request.user.role === 'OWNER') return;
+    const rows=await this.db.query('SELECT enabled FROM role_permissions WHERE role=$1 AND permission_key=$2',[request.user.role,permission]);
+    if (!rows[0]?.enabled) throw new ForbiddenException('Quyền thao tác này đang bị chủ quán tắt');
   }
 }

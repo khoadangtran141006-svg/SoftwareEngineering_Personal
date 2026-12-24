@@ -1,6 +1,6 @@
-# BrewLite – Backend
+# Bi Kaffee – Backend
 
-API NestJS của BrewLite (REST, JWT, PostgreSQL). Hướng dẫn chạy, biến môi trường, API và kiểm thử nằm ở [README gốc](../README.md); thiết kế chi tiết ở [docs/architecture.md](../docs/architecture.md).
+API NestJS của Bi Kaffee (REST, JWT, PostgreSQL). Hướng dẫn chạy, biến môi trường, API và kiểm thử nằm ở [README gốc](../README.md); thiết kế chi tiết ở [docs/architecture.md](../docs/architecture.md).
 
 Lệnh thường dùng (chạy trong thư mục `backend`):
 

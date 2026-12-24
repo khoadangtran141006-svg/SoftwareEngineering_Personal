@@ -26,4 +26,13 @@ export class Product {
 
   @Column({ type: 'integer', default: 0 })
   version: number;
+
+  @Column({ type:'integer', nullable:true })
+  categoryId: number | null;
+
+  @Column({ type:'boolean', default:true })
+  isActive: boolean;
+
+  @Column({ type:'text', default:'' })
+  description: string;
 }

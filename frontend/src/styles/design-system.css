@@ -1,20 +1,20 @@
 :root {
   /* =========================================================
-     BREWLITE COLOR SYSTEM
+     BI KAFFEE COLOR SYSTEM
   ========================================================== */
 
-  --brew-espresso: #3f2417;
-  --brew-coffee: #704329;
-  --brew-coffee-dark: #5b3522;
-  --brew-caramel: #e8a15a;
-  --brew-terracotta: #b86f38;
+  --brew-espresso: #151515;
+  --brew-coffee: #ffd339;
+  --brew-coffee-dark: #e6b800;
+  --brew-caramel: #ffd339;
+  --brew-terracotta: #d62828;
 
-  --brew-cream: #f3e9de;
-  --brew-paper: #fcfaf7;
+  --brew-cream: #1b1b1b;
+  --brew-paper: #111111;
   --brew-white: #ffffff;
 
-  --brew-border: #eadfd5;
-  --brew-border-strong: #dfd0c3;
+  --brew-border: #3a3a3a;
+  --brew-border-strong: #6b6b6b;
 
   /* =========================================================
      TYPOGRAPHY
@@ -39,10 +39,10 @@
   ========================================================== */
 
   --brew-shadow-card:
-    0 20px 60px rgba(63, 36, 23, 0.08);
+    0 20px 60px rgba(0, 0, 0, 0.32);
 
   --brew-shadow-button:
-    0 10px 25px rgba(112, 67, 41, 0.18);
+    0 10px 25px rgba(255, 211, 57, 0.16);
 
   /* =========================================================
      TRANSITION

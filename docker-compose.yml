@@ -20,6 +20,7 @@ services:
     environment:
       PORT: 3001
       NODE_ENV: ${NODE_ENV:-production}
+      TZ: Asia/Ho_Chi_Minh
       ORDER_EXPIRY_MINUTES: ${ORDER_EXPIRY_MINUTES:-30}
       MOCK_PAYMENTS: ${MOCK_PAYMENTS:-false}
       MAX_UNPAID_ORDERS: ${MAX_UNPAID_ORDERS:-3}
@@ -36,8 +37,12 @@ services:
       DB_NAME: ${DB_NAME:-brewlite_db}
       DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-brewlite_db}?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your root .env file}
-      STAFF_EMAIL: ${STAFF_EMAIL:-}
-      STAFF_PASSWORD: ${STAFF_PASSWORD:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      OWNER_NAME: ${OWNER_NAME:-Chủ quán}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - brewlite-uploads:/app/uploads
     ports:
       - "3001:3001"
     depends_on:
@@ -52,6 +57,7 @@ services:
         NEXT_PUBLIC_MOCK_PAYMENT: ${MOCK_PAYMENTS:-false}
         NEXT_PUBLIC_BANK_ID: ${BANK_ID:-}
         NEXT_PUBLIC_BANK_ACCOUNT: ${BANK_ACCOUNT:-}
+        NEXT_PUBLIC_BANK_ACCOUNT_NAME: ${BANK_ACCOUNT_NAME:-}
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -60,3 +66,4 @@ services:
 
 volumes:
   brewlite-data:
+  brewlite-uploads:

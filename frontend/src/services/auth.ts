@@ -1,7 +1,8 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-const TOKEN_KEY = "brewlite-token";
+const TOKEN_KEY = "bike-token";
+const USER_KEY = "bike-user";
 
-export type AuthUser = { id: number; name: string; email: string; role?: "CUSTOMER" | "STAFF"; loyaltyPoints?: number };
+export type AuthUser = { id: number; name: string; email: string | null; role?: "CUSTOMER" | "STAFF" | "OWNER"; loyaltyPoints?: number; mustChangePassword?: boolean; mustChangePin?: boolean; staffCode?: string | null };
 
 async function postAuth<T>(path: string, body: unknown): Promise<T> {
   let response: Response;
@@ -32,25 +33,43 @@ async function postAuth<T>(path: string, body: unknown): Promise<T> {
 }
 
 export function getToken() {
-  return typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY) ?? window.sessionStorage.getItem(TOKEN_KEY) ?? window.localStorage.getItem("brewlite-token");
 }
 
 export function getCurrentUser(): AuthUser | null {
   if (typeof window === "undefined") return null;
   try {
-    const stored = window.localStorage.getItem("brewlite-user");
+    const stored = window.localStorage.getItem(USER_KEY) ?? window.sessionStorage.getItem(USER_KEY) ?? window.localStorage.getItem("brewlite-user");
     return stored ? JSON.parse(stored) as AuthUser : null;
   } catch {
     return null;
   }
 }
 
-export async function signIn(email: string, password: string) {
+function storeSession(result: { accessToken: string; user: AuthUser }, remember: boolean) {
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(USER_KEY);
+  window.sessionStorage.removeItem(TOKEN_KEY);
+  window.sessionStorage.removeItem(USER_KEY);
+  window.localStorage.removeItem("brewlite-token");
+  window.localStorage.removeItem("brewlite-user");
+  const storage = remember ? window.localStorage : window.sessionStorage;
+  storage.setItem(TOKEN_KEY, result.accessToken);
+  storage.setItem(USER_KEY, JSON.stringify(result.user));
+  window.dispatchEvent(new Event("bike-auth-change"));
+}
+
+export async function signIn(email: string, password: string, remember = true) {
   const result = await postAuth<{ accessToken: string; user: AuthUser }>("/auth/login", { email, password });
-  window.localStorage.setItem(TOKEN_KEY, result.accessToken);
-  window.localStorage.setItem("brewlite-user", JSON.stringify(result.user));
-  window.dispatchEvent(new Event("brewlite-auth-change"));
+  storeSession(result, remember);
   return result.user as AuthUser;
+}
+
+export async function signInStaff(staffCode: string, pin: string, remember = true) {
+  const result = await postAuth<{ accessToken: string; user: AuthUser }>("/auth/staff-login", { staffCode, pin });
+  storeSession(result, remember);
+  return result.user;
 }
 
 export async function signUp(name: string, email: string, password: string) {
@@ -79,6 +98,10 @@ export async function fetchMe(): Promise<AuthUser | null> {
 
 export function signOut() {
   window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(USER_KEY);
+  window.sessionStorage.removeItem(TOKEN_KEY);
+  window.sessionStorage.removeItem(USER_KEY);
+  window.localStorage.removeItem("brewlite-token");
   window.localStorage.removeItem("brewlite-user");
-  window.dispatchEvent(new Event("brewlite-auth-change"));
+  window.dispatchEvent(new Event("bike-auth-change"));
 }

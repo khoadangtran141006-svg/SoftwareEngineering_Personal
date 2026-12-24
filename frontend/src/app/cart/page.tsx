@@ -98,22 +98,22 @@ export default function CartPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+    <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
       {/* =========================================================
           PAGE HEADER
       ========================================================== */}
-      <section className="border-b border-[#eadfd5] bg-[#f3e9de]">
+      <section className="border-b border-[#363636] bg-[#1b1b1b]">
         <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#b86f38]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#ffcf24]">
               Your order
             </p>
 
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#3f2417] sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.055em] text-[#f5f5f5] sm:text-5xl lg:text-6xl">
               Giỏ hàng của bạn
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#704329]/65 sm:text-base">
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#ffd339]/65 sm:text-base">
               Kiểm tra lại món uống, tùy chỉnh và số lượng
               trước khi tiến hành thanh toán.
             </p>
@@ -137,8 +137,8 @@ export default function CartPage() {
           className="fixed bottom-5 left-1/2 z-[60] w-[calc(100%-32px)] max-w-md -translate-x-1/2"
           aria-live="polite"
         >
-          <div className="flex items-center gap-3 rounded-2xl border border-[#eadfd5] bg-[#3f2417] px-4 py-3.5 text-white shadow-[0_15px_45px_rgba(63,36,23,0.22)]">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#363636] bg-[#161616] px-4 py-3.5 text-white shadow-[0_15px_45px_rgba(63,36,23,0.22)]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#202020]/10">
               <Check size={16} />
             </div>
 
@@ -152,7 +152,7 @@ export default function CartPage() {
             <button
               type="button"
               onClick={handleUndoRemove}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold transition hover:bg-white/15"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#202020]/10 px-3 py-2 text-xs font-semibold transition hover:bg-[#202020]/15"
             >
               <Undo2 size={14} />
               Hoàn tác
@@ -166,23 +166,23 @@ export default function CartPage() {
       ========================================================== */}
       {cartItems.length === 0 ? (
         <section className="mx-auto max-w-7xl px-6 py-16 sm:px-8 lg:px-10 lg:py-24">
-          <div className="mx-auto max-w-2xl rounded-[28px] border border-dashed border-[#d9c4b2] bg-[#f8f1ea] px-6 py-20 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#704329] shadow-sm">
+          <div className="mx-auto max-w-2xl rounded-[28px] border border-dashed border-[#4a4a4a] bg-[#252525] px-6 py-20 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#202020] text-[#ffd339] shadow-sm">
               <ShoppingBag size={26} />
             </div>
 
-            <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-[#3f2417]">
+            <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-[#f5f5f5]">
               Giỏ hàng đang trống
             </h2>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#704329]/60">
-              Hãy chọn một món ngon từ menu BrewLite và
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#ffd339]/60">
+              Hãy chọn một món ngon từ menu Bi Kaffee và
               bắt đầu đơn hàng của bạn.
             </p>
 
             <Link
               href="/menu"
-              className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#704329] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5b3522] hover:shadow-lg hover:shadow-[#704329]/15 active:scale-[0.98]"
+              className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#ffd339] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#ffe16c] hover:shadow-lg hover:shadow-[#704329]/15 active:scale-[0.98]"
             >
               Khám phá menu
               <ArrowLeft
@@ -201,16 +201,16 @@ export default function CartPage() {
             <div>
               <div className="mb-5 flex items-end justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b86f38]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffcf24]">
                     Order items
                   </p>
 
-                  <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#3f2417]">
+                  <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#f5f5f5]">
                     Món đã chọn
                   </h2>
                 </div>
 
-                <span className="rounded-full border border-[#eadfd5] bg-white px-3.5 py-2 text-xs font-medium text-[#704329]/60">
+                <span className="rounded-full border border-[#363636] bg-[#202020] px-3.5 py-2 text-xs font-medium text-[#ffd339]/60">
                   {totalQuantity}{" "}
                   {totalQuantity === 1 ? "món" : "món"}
                 </span>
@@ -220,7 +220,7 @@ export default function CartPage() {
                 {cartItems.map((item) => (
                   <article
                     key={item.cartKey}
-                    className="overflow-hidden rounded-[24px] border border-[#eadfd5] bg-white shadow-[0_10px_35px_rgba(63,36,23,0.05)] transition-shadow duration-300 hover:shadow-[0_14px_40px_rgba(63,36,23,0.08)]"
+                    className="overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] shadow-[0_10px_35px_rgba(63,36,23,0.05)] transition-shadow duration-300 hover:shadow-[0_14px_40px_rgba(63,36,23,0.08)]"
                   >
                     <div className="p-4 sm:p-5">
                       <div className="flex gap-4 sm:gap-5">
@@ -239,11 +239,11 @@ export default function CartPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#b86f38]">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#ffcf24]">
                                 {item.category}
                               </p>
 
-                              <h3 className="mt-1 text-base font-semibold tracking-[-0.02em] text-[#3f2417] sm:text-lg">
+                              <h3 className="mt-1 text-base font-semibold tracking-[-0.02em] text-[#f5f5f5] sm:text-lg">
                                 {item.name}
                               </h3>
                             </div>
@@ -254,7 +254,7 @@ export default function CartPage() {
                                 handleRemoveItem(item)
                               }
                               aria-label={`Xóa ${item.name} khỏi giỏ hàng`}
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#704329]/40 transition hover:bg-[#f8f1ea] hover:text-red-700 active:scale-95"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#ffd339]/40 transition hover:bg-[#252525] hover:text-red-700 active:scale-95"
                             >
                               <Trash2 size={17} />
                             </button>
@@ -262,14 +262,14 @@ export default function CartPage() {
 
                           {/* SIZE + TOPPINGS */}
                           <div className="mt-3 flex flex-wrap gap-2">
-                            <span className="rounded-full bg-[#f3e9de] px-3 py-1.5 text-xs font-medium text-[#704329]">
+                            <span className="rounded-full bg-[#1b1b1b] px-3 py-1.5 text-xs font-medium text-[#ffd339]">
                               Size {item.size}
                             </span>
 
                             {item.toppings.map((topping) => (
                               <span
                                 key={topping}
-                                className="rounded-full border border-[#eadfd5] bg-[#fcfaf7] px-3 py-1.5 text-xs text-[#704329]/70"
+                                className="rounded-full border border-[#363636] bg-[#111111] px-3 py-1.5 text-xs text-[#ffd339]/70"
                               >
                                 {topping}
                               </span>
@@ -278,9 +278,9 @@ export default function CartPage() {
 
                           {/* NOTE */}
                           {item.note && (
-                            <div className="mt-3 rounded-xl bg-[#fcfaf7] px-3.5 py-2.5">
-                              <p className="text-xs leading-5 text-[#704329]/65">
-                                <span className="font-semibold text-[#704329]">
+                            <div className="mt-3 rounded-xl bg-[#111111] px-3.5 py-2.5">
+                              <p className="text-xs leading-5 text-[#ffd339]/65">
+                                <span className="font-semibold text-[#ffd339]">
                                   Ghi chú:
                                 </span>{" "}
                                 {item.note}
@@ -292,11 +292,11 @@ export default function CartPage() {
                           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             {/* QUANTITY */}
                             <div>
-                              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#704329]/40">
+                              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffd339]/40">
                                 Số lượng
                               </p>
 
-                              <div className="flex w-fit items-center rounded-xl border border-[#eadfd5] bg-[#fcfaf7] p-1">
+                              <div className="flex w-fit items-center rounded-xl border border-[#363636] bg-[#111111] p-1">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -305,13 +305,13 @@ export default function CartPage() {
                                     )
                                   }
                                   aria-label={`Giảm số lượng ${item.name}`}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#704329] transition hover:bg-white hover:shadow-sm active:scale-95"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#ffd339] transition hover:bg-[#202020] hover:shadow-sm active:scale-95"
                                 >
                                   <Minus size={14} />
                                 </button>
 
                                 <span
-                                  className="min-w-9 text-center text-sm font-semibold text-[#3f2417]"
+                                  className="min-w-9 text-center text-sm font-semibold text-[#f5f5f5]"
                                   aria-label={`Số lượng ${item.quantity}`}
                                 >
                                   {item.quantity}
@@ -331,7 +331,7 @@ export default function CartPage() {
                                       : undefined
                                   }
                                   aria-label={`Tăng số lượng ${item.name}`}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#704329] transition hover:bg-white hover:shadow-sm active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#ffd339] transition hover:bg-[#202020] hover:shadow-sm active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:shadow-none"
                                 >
                                   <Plus size={14} />
                                 </button>
@@ -340,12 +340,12 @@ export default function CartPage() {
 
                             {/* PRICE */}
                             <div className="text-left sm:text-right">
-                              <p className="text-xs text-[#704329]/45">
+                              <p className="text-xs text-[#ffd339]/45">
                                 {formatPrice(item.unitPrice)} ×{" "}
                                 {item.quantity}
                               </p>
 
-                              <p className="mt-0.5 text-lg font-bold tracking-[-0.03em] text-[#704329]">
+                              <p className="mt-0.5 text-lg font-bold tracking-[-0.03em] text-[#ffd339]">
                                 {formatPrice(
                                   item.unitPrice *
                                     item.quantity,
@@ -363,7 +363,7 @@ export default function CartPage() {
               {/* CONTINUE SHOPPING */}
               <Link
                 href="/menu"
-                className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#704329]/70 transition hover:text-[#704329]"
+                className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#ffd339]/70 transition hover:text-[#ffd339]"
               >
                 <ArrowLeft size={17} />
                 Tiếp tục xem menu
@@ -374,10 +374,10 @@ export default function CartPage() {
                 ORDER SUMMARY
             ====================================================== */}
             <aside className="lg:sticky lg:top-24">
-              <div className="overflow-hidden rounded-[28px] border border-[#eadfd5] bg-white shadow-[0_15px_45px_rgba(63,36,23,0.08)]">
+              <div className="overflow-hidden rounded-[28px] border border-[#363636] bg-[#202020] shadow-[0_15px_45px_rgba(63,36,23,0.08)]">
                 {/* SUMMARY HEADER */}
-                <div className="bg-[#3f2417] px-6 py-6 text-white">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e8a15a]">
+                <div className="bg-[#161616] px-6 py-6 text-white">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffd339]">
                     Order summary
                   </p>
 
@@ -388,55 +388,55 @@ export default function CartPage() {
 
                 <div className="p-6">
                   {/* ITEM COUNT */}
-                  <div className="mb-5 flex items-center justify-between gap-4 rounded-2xl bg-[#fcfaf7] px-4 py-3.5">
-                    <span className="text-sm text-[#704329]/60">
+                  <div className="mb-5 flex items-center justify-between gap-4 rounded-2xl bg-[#111111] px-4 py-3.5">
+                    <span className="text-sm text-[#ffd339]/60">
                       Số lượng món
                     </span>
 
-                    <span className="text-sm font-semibold text-[#3f2417]">
+                    <span className="text-sm font-semibold text-[#f5f5f5]">
                       {totalQuantity}
                     </span>
                   </div>
 
                   {/* SUBTOTAL */}
                   <div className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-[#704329]/60">
+                    <span className="text-[#ffd339]/60">
                       Tạm tính
                     </span>
 
-                    <span className="font-medium text-[#3f2417]">
+                    <span className="font-medium text-[#f5f5f5]">
                       {formatPrice(subtotal)}
                     </span>
                   </div>
 
                   {/* SERVICE FEE */}
                   <div className="mt-4 flex items-center justify-between gap-4 text-sm">
-                    <span className="text-[#704329]/60">
+                    <span className="text-[#ffd339]/60">
                       Phí dịch vụ
                     </span>
 
-                    <span className="font-medium text-[#3f2417]">
+                    <span className="font-medium text-[#f5f5f5]">
                       {serviceFee === 0
                         ? "Miễn phí"
                         : formatPrice(serviceFee)}
                     </span>
                   </div>
 
-                  <div className="my-6 h-px bg-[#eadfd5]" />
+                  <div className="my-6 h-px bg-[#3a3a3a]" />
 
                   {/* TOTAL */}
                   <div className="flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-sm font-semibold text-[#3f2417]">
+                      <p className="text-sm font-semibold text-[#f5f5f5]">
                         Tổng cộng
                       </p>
 
-                      <p className="mt-1 text-xs text-[#704329]/45">
+                      <p className="mt-1 text-xs text-[#ffd339]/45">
                         Đã bao gồm các khoản phí
                       </p>
                     </div>
 
-                    <span className="text-2xl font-bold tracking-[-0.03em] text-[#704329]">
+                    <span className="text-2xl font-bold tracking-[-0.03em] text-[#ffd339]">
                       {formatPrice(total)}
                     </span>
                   </div>
@@ -444,7 +444,7 @@ export default function CartPage() {
                   {/* PAYMENT BUTTON */}
                   <Link
   href="/payment"
-  className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#704329] px-5 py-4 text-sm font-semibold text-white shadow-lg shadow-[#704329]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#5b3522] hover:shadow-xl hover:shadow-[#704329]/20 active:translate-y-0 active:scale-[0.99]"
+  className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffd339] px-5 py-4 text-sm font-semibold text-white shadow-lg shadow-[#704329]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#ffe16c] hover:shadow-xl hover:shadow-[#704329]/20 active:translate-y-0 active:scale-[0.99]"
 >
   Tiến hành thanh toán
   <span
@@ -455,7 +455,7 @@ export default function CartPage() {
   </span>
 </Link>
 
-                  <p className="mt-4 text-center text-xs leading-5 text-[#704329]/45">
+                  <p className="mt-4 text-center text-xs leading-5 text-[#ffd339]/45">
                     Bạn có thể kiểm tra lại đơn hàng trước
                     khi thanh toán.
                   </p>
@@ -463,9 +463,9 @@ export default function CartPage() {
               </div>
 
               {/* TRUST MESSAGE */}
-              <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-[#704329]/45">
+              <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-[#ffd339]/45">
                 <ShoppingBag size={14} />
-                <span>Đặt hàng nhanh chóng cùng BrewLite</span>
+                <span>Đặt hàng nhanh chóng cùng Bi Kaffee</span>
               </div>
             </aside>
           </div>

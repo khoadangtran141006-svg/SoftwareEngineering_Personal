@@ -1,6 +1,6 @@
-# BrewLite – Frontend
+# Bi Kaffee – Frontend
 
-Giao diện Next.js (React, TypeScript, TailwindCSS, Zustand) của BrewLite. Hướng dẫn chạy và biến môi trường nằm ở [README gốc](../README.md).
+Giao diện Next.js (React, TypeScript, TailwindCSS, Zustand) của Bi Kaffee. Hướng dẫn chạy và biến môi trường nằm ở [README gốc](../README.md).
 
 Lệnh thường dùng (chạy trong thư mục `frontend`):
 

@@ -14,7 +14,7 @@ type StaffOrder = {
   paymentMethod: string | null;
   createdAt: string;
   customerName: string | null;
-  items: Array<{ id: number; quantity: number; size: string; toppings: string[]; product?: { name: string }; note?: string }>;
+  items: Array<{ id: number; quantity: number; size: string; sizeNameSnapshot?: string; productNameSnapshot?:string|null; toppings: string[]; product?: { name: string }; note?: string }>;
 };
 
 const COLUMNS: Array<{ status: StaffStatus; title: string; action: string; next: "PREPARING" | "READY" | "COMPLETED" }> = [
@@ -43,6 +43,7 @@ export default function StaffPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [inventoryWarnings,setInventoryWarnings]=useState<{lowIngredients:Array<{id:number;name:string;stock:number;usage_unit:string}>;missingRecipes:Array<{id:number;name:string}>}>({lowIngredients:[],missingRecipes:[]});
 
   const [unpaid, setUnpaid] = useState<StaffOrder[]>([]);
   const seen = useRef<Set<number> | null>(null);
@@ -93,8 +94,10 @@ export default function StaffPage() {
     };
   }, []);
 
+  useEffect(()=>{if(user?.role!=='OWNER')return;const timer=window.setTimeout(()=>{void fetch(`${API_URL}/admin/dashboard`,{headers:{Authorization:`Bearer ${getToken()}`}}).then(r=>r.ok?r.json():null).then(data=>{if(data)setInventoryWarnings(data)}).catch(()=>undefined)},0);return()=>window.clearTimeout(timer)},[user]);
+
   useEffect(() => {
-    if (user?.role !== "STAFF") return;
+    if (user?.role !== "STAFF" && user?.role !== "OWNER") return;
     const initialLoad = window.setTimeout(() => void load(), 0);
     // Làm mới danh sách mỗi 10 giây khi tab đang hiển thị.
     const timer = window.setInterval(() => {
@@ -128,36 +131,36 @@ export default function StaffPage() {
   }
 
   if (checking) {
-    return <main className="min-h-screen bg-[#fcfaf7] p-10 text-[#704329]">Đang kiểm tra quyền truy cập...</main>;
+    return <main className="min-h-screen bg-[#111111] p-10 text-[#ffd339]">Đang kiểm tra quyền truy cập...</main>;
   }
 
   if (!getToken() || !user) {
     return (
-      <main className="min-h-screen bg-[#fcfaf7] p-10 text-[#3f2417]">
+      <main className="min-h-screen bg-[#111111] p-10 text-[#f5f5f5]">
         <p>Vui lòng đăng nhập bằng tài khoản nhân viên.</p>
-        <Link href="/login?next=/staff" className="mt-4 inline-block font-semibold text-[#704329] underline">Đăng nhập</Link>
+        <Link href="/login?next=/staff" className="mt-4 inline-block font-semibold text-[#ffd339] underline">Đăng nhập</Link>
       </main>
     );
   }
 
-  if (user.role !== "STAFF") {
-    return <main className="min-h-screen bg-[#fcfaf7] p-10 text-[#3f2417]">Trang này chỉ dành cho nhân viên quầy.</main>;
+  if (user.role !== "STAFF" && user.role !== "OWNER") {
+    return <main className="min-h-screen bg-[#111111] p-10 text-[#f5f5f5]">Trang này chỉ dành cho nhân viên quầy.</main>;
   }
 
   return (
-    <main className="min-h-screen bg-[#fcfaf7] text-[#3f2417]">
+    <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
       <div className="mx-auto max-w-7xl px-6 py-10 sm:px-8 lg:px-10">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-3xl font-semibold">Quầy pha chế</h1>
-            <p className="mt-1 text-sm text-[#704329]/60">
+            <p className="mt-1 text-sm text-[#ffd339]/60">
               {updatedAt ? `Cập nhật lúc ${updatedAt.toLocaleTimeString("vi-VN")} · tự làm mới mỗi 10 giây` : "Đang tải..."}
             </p>
           </div>
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded-xl border border-[#dfd0c3] px-4 py-2 text-sm font-semibold text-[#704329] transition hover:bg-[#f8f1ea]"
+            className="rounded-xl border border-[#484848] px-4 py-2 text-sm font-semibold text-[#ffd339] transition hover:bg-[#252525]"
           >
             Làm mới
           </button>
@@ -165,11 +168,13 @@ export default function StaffPage() {
 
         {error && <p role="alert" className="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
 
+        {user.role==='OWNER'&&(inventoryWarnings.lowIngredients.length>0||inventoryWarnings.missingRecipes.length>0)&&<section className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm"><h2 className="font-semibold">Cảnh báo kho</h2>{inventoryWarnings.lowIngredients.map(i=><p key={`low-${i.id}`}>Sắp hết: {i.name} ({i.stock} {i.usage_unit})</p>)}{inventoryWarnings.missingRecipes.map(p=><p key={`recipe-${p.id}`}>Chưa có công thức: {p.name} · đơn vẫn bán được, chưa trừ kho</p>)}</section>}
+
         <Link href="/staff/products" className="mb-4 inline-block font-semibold underline">Quản lý menu và tồn kho</Link>
-        <section className="mb-6 rounded-3xl border border-[#eadfd5] bg-white p-4">
+        <section className="mb-6 rounded-3xl border border-[#363636] bg-[#202020] p-4">
           <h2 className="mb-2 text-sm font-semibold uppercase">Chờ thu tiền ({unpaid.length})</h2>
           {unpaid.map((order) => (
-            <div key={order.id} className="flex flex-wrap items-center gap-3 border-t border-[#eadfd5] py-2 text-sm">
+            <div key={order.id} className="flex flex-wrap items-center gap-3 border-t border-[#363636] py-2 text-sm">
               <span className="flex-1">{order.orderCode} · {order.customerName ?? "Khách"} · {formatPrice(order.total)}</span>
               <button type="button" className="rounded-lg border px-3 py-2" onClick={() => void confirmPayment(order, "Tiền mặt")}>Đã nhận tiền mặt</button>
               <button type="button" className="rounded-lg border px-3 py-2" onClick={() => void confirmPayment(order, "Chuyển khoản")}>Đã nhận chuyển khoản</button>
@@ -182,21 +187,21 @@ export default function StaffPage() {
           {COLUMNS.map((column) => {
             const columnOrders = orders.filter((order) => order.status === column.status);
             return (
-              <section key={column.status} aria-label={column.title} className="rounded-3xl border border-[#eadfd5] bg-white p-4">
-                <h2 className="mb-4 flex items-center justify-between text-sm font-semibold uppercase tracking-wide text-[#704329]">
+              <section key={column.status} aria-label={column.title} className="rounded-3xl border border-[#363636] bg-[#202020] p-4">
+                <h2 className="mb-4 flex items-center justify-between text-sm font-semibold uppercase tracking-wide text-[#ffd339]">
                   {column.title}
-                  <span className="rounded-full bg-[#f3e9de] px-2.5 py-0.5 text-xs">{columnOrders.length}</span>
+                  <span className="rounded-full bg-[#1b1b1b] px-2.5 py-0.5 text-xs">{columnOrders.length}</span>
                 </h2>
 
-                {columnOrders.length === 0 && <p className="py-6 text-center text-sm text-[#704329]/45">Không có đơn</p>}
+                {columnOrders.length === 0 && <p className="py-6 text-center text-sm text-[#ffd339]/45">Không có đơn</p>}
 
                 <ul className="space-y-3">
                   {columnOrders.map((order) => (
-                    <li key={order.id} className="rounded-2xl border border-[#eadfd5] bg-[#fcfaf7] p-4">
+                    <li key={order.id} className="rounded-2xl border border-[#363636] bg-[#111111] p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="font-semibold">{order.orderCode}</p>
-                          <p className="text-xs text-[#704329]/60">{`${order.customerName ?? "Khách"} · ${formatTime(order.createdAt)}`}</p>
+                          <p className="text-xs text-[#ffd339]/60">{`${order.customerName ?? "Khách"} · ${formatTime(order.createdAt)}`}</p>
                         </div>
                         <p className="text-sm font-semibold">{formatPrice(order.total)}</p>
                       </div>
@@ -204,8 +209,8 @@ export default function StaffPage() {
                       <ul className="mt-3 space-y-1 text-sm">
                         {order.items.map((item) => (
                           <li key={item.id}>
-                            {`${item.quantity} × ${item.product?.name ?? "Món"} (${item.size})`}
-                            {item.toppings?.length > 0 && <span className="text-[#704329]/60">{` + ${item.toppings.join(", ")}`}</span>}
+                            {`${item.quantity} × ${item.productNameSnapshot ?? item.product?.name ?? "Món"} (${item.sizeNameSnapshot ?? item.size})`}
+                            {item.toppings?.length > 0 && <span className="text-[#ffd339]/60">{` + ${item.toppings.join(", ")}`}</span>}
                             {item.note && <strong className="block text-[#a33a3a]">Ghi chú: {item.note}</strong>}
                           </li>
                         ))}
@@ -216,7 +221,7 @@ export default function StaffPage() {
                           type="button"
                           disabled={busyId === order.id}
                           onClick={() => void changeStatus(order, column.next)}
-                          className="rounded-xl bg-[#704329] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5b3522] disabled:opacity-60"
+                          className="rounded-xl bg-[#ffd339] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#ffe16c] disabled:opacity-60"
                         >
                           {column.action}
                         </button>
