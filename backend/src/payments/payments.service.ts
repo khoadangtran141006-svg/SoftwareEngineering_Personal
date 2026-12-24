@@ -7,7 +7,7 @@ import { User } from '../users/entities/user.entity.js';
 import { OrderStateService } from '../orders/order-state.service.js';
 import { OrderStatus } from '../orders/order-status.enum.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
-import { CreatePaymentDto } from './dto/create-payment.dto.js';
+import { CreatePaymentDto, PAYMENT_METHODS } from './dto/create-payment.dto.js';
 import { Payment } from './entities/payment.entity.js';
 import { MockPaymentService } from './mock-payment.service.js';
 
@@ -23,7 +23,7 @@ export class PaymentsService {
   ) {}
 
   async pay(dto: CreatePaymentDto, key: string, userId: number) {
-    if (dto.method !== 'QR Code') throw new BadRequestException('Chỉ hỗ trợ thanh toán chuyển khoản qua VietQR.');
+    if (!PAYMENT_METHODS.some((method) => method === dto.method)) throw new BadRequestException('Phương thức thanh toán không được hỗ trợ.');
     if (process.env.NODE_ENV === 'production') throw new ForbiddenException('Thanh toán mô phỏng đã bị tắt trong môi trường thật.');
     if (process.env.MOCK_PAYMENTS !== 'true') throw new ForbiddenException('Thanh toán mô phỏng đang tắt.');
     if (!key || key.length > 100) throw new BadRequestException('Header Idempotency-Key là bắt buộc');
@@ -62,6 +62,8 @@ export class PaymentsService {
       const charge = await this.mock.charge({
         method: dto.method,
         token: dto.token,
+        cardNumber: dto.cardNumber,
+        otp: dto.otp,
       });
       const nextStatus = charge.success ? OrderStatus.PAID : OrderStatus.PAYMENT_FAILED;
       this.state.assertTransition(order.status as OrderStatus, nextStatus);
