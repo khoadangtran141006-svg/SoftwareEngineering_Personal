@@ -57,7 +57,7 @@ services:
         NEXT_PUBLIC_MOCK_PAYMENT: ${MOCK_PAYMENTS:-false}
         NEXT_PUBLIC_BANK_ID: ${BANK_ID:-}
         NEXT_PUBLIC_BANK_ACCOUNT: ${BANK_ACCOUNT:-}
-          NEXT_PUBLIC_BANK_ACCOUNT_NAME: ${BANK_ACCOUNT_NAME:-}
+        NEXT_PUBLIC_BANK_ACCOUNT_NAME: ${BANK_ACCOUNT_NAME:-}
     restart: unless-stopped
     ports:
       - "3000:3000"
