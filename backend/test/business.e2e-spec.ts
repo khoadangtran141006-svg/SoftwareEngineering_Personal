@@ -41,13 +41,7 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
   }
   const pay = (orderId: number, key: string, declined = false) =>
     payments.pay(
-      { orderId, method: 'Thẻ ngân hàng', cardNumber: declined ? '4000000000000002' : '4242424242424242' } as never,
-      key,
-      userId,
-    );
-  const payWallet = (orderId: number, key: string, otp: string) =>
-    payments.pay(
-      { orderId, method: 'Ví điện tử', walletProvider: 'MoMo', walletPhone: '0912345678', otp } as never,
+      { orderId, method: 'QR Code', token: declined ? 'decline' : 'approved' } as never,
       key,
       userId,
     );
@@ -55,6 +49,10 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
   const pointsOf = async () => (await ds.getRepository(User).findOneByOrFail({ id: userId })).loyaltyPoints;
 
   beforeAll(async () => {
+    vi.stubEnv('MOCK_PAYMENTS', 'true');
+    vi.stubEnv('BANK_ID', 'MB');
+    vi.stubEnv('BANK_ACCOUNT', '0123456789');
+    vi.stubEnv('BANK_ACCOUNT_NAME', 'E2E TEST');
     ds = new DataSource({
       type: 'postgres',
       host: process.env.TEST_DB_HOST ?? 'localhost',
@@ -100,6 +98,7 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
 
   afterAll(async () => {
     if (ds?.isInitialized) await ds.destroy();
+    vi.unstubAllEnvs();
   });
 
   beforeEach(async () => {
@@ -117,7 +116,7 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
     const ingredient=(await ds.query(`INSERT INTO ingredients(name,purchase_unit,usage_unit,conversion_factor,stock) VALUES('E2E coffee','kg','g',1000,5) RETURNING id`))[0];
     const recipe=(await ds.query(`INSERT INTO recipes("productId",size_code) VALUES($1,'*') RETURNING id`,[productId]))[0];
     await ds.query(`INSERT INTO recipe_items("recipeId","ingredientId",quantity) VALUES($1,$2,1)`,[recipe.id,ingredient.id]);
-    await ds.query(`INSERT INTO promotions(code,discount_percent) VALUES ('BREW10',10) ON CONFLICT(code) DO UPDATE SET discount_percent=10,discount_amount=0,is_active=true,starts_at=NULL,ends_at=NULL`);
+    await ds.query(`INSERT INTO promotions(code,discount_percent) VALUES ('BREW10',10) ON CONFLICT(code) WHERE deleted_at IS NULL DO UPDATE SET discount_percent=10,discount_amount=0,is_active=true,starts_at=NULL,ends_at=NULL`);
   });
 
   describe('(a) State machine', () => {
@@ -207,12 +206,11 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
       expect(await pointsOf()).toBe(3);
     });
 
-    it('ví điện tử: đúng OTP thì PAID, sai OTP thì PAYMENT_FAILED', async () => {
-      const ok = await newOrder(1);
-      expect((await payWallet(ok.id, 'w-1', '123456')).status).toBe('SUCCEEDED');
-      const bad = await newOrder(1);
-      expect((await payWallet(bad.id, 'w-2', '000000')).status).toBe('FAILED');
-      expect((await ds.getRepository(Order).findOneByOrFail({ id: bad.id })).status).toBe('PAYMENT_FAILED');
+    it('chỉ chấp nhận thanh toán VietQR, từ chối thẻ và ví', async () => {
+      const order = await newOrder(1);
+      await expect(payments.pay({ orderId: order.id, method: 'Thẻ ngân hàng', cardNumber: '4242424242424242' } as never, 'card', userId)).rejects.toBeInstanceOf(BadRequestException);
+      await expect(payments.pay({ orderId: order.id, method: 'Ví điện tử', walletProvider: 'MoMo', walletPhone: '0912345678', otp: '123456' } as never, 'wallet', userId)).rejects.toBeInstanceOf(BadRequestException);
+      expect(chargeSpy).not.toHaveBeenCalled();
     });
 
     it('dùng lại key cho đơn khác bị từ chối', async () => {

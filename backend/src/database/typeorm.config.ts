@@ -11,9 +11,10 @@ import { SalesChannelsAndShiftLinks1804000000000 } from './migrations/1804000000
 import { OwnerOperations1805000000000 } from './migrations/1805000000000-owner-operations.js';
 import { SheetsOutbox1806000000000 } from './migrations/1806000000000-sheets-outbox.js';
 import { QrPaymentsAndSoftDelete1807000000000 } from './migrations/1807000000000-qr-payments-and-soft-delete.js';
+import { FixOrderPaymentReferenceConstraint1808000000000 } from './migrations/1808000000000-fix-order-payment-reference-constraint.js';
 
 /** Danh sách migration của các bảng do TypeORM quản lý (bảng products do Prisma quản lý). */
-export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000, AccountRoles1800000000000, StoreManagement1801000000000, RepairProductCategoryAndPromotion1802000000000, StaffPin1803000000000, SalesChannelsAndShiftLinks1804000000000, OwnerOperations1805000000000, SheetsOutbox1806000000000, QrPaymentsAndSoftDelete1807000000000];
+export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000, AccountRoles1800000000000, StoreManagement1801000000000, RepairProductCategoryAndPromotion1802000000000, StaffPin1803000000000, SalesChannelsAndShiftLinks1804000000000, OwnerOperations1805000000000, SheetsOutbox1806000000000, QrPaymentsAndSoftDelete1807000000000, FixOrderPaymentReferenceConstraint1808000000000];
 
 /**
  * Cấu hình kết nối TypeORM.
