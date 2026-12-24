@@ -38,7 +38,7 @@ export class ProductsService {
 
   async update(id: number, data: SaveProductDto) {
     await this.findOne(id);
-    // Tăng version để giao dịch giữ kho đang chạy phải Ä‘á»c lại tồn kho mới.
+    // Tăng version để giao dịch giữ kho đang chạy phải đọc lại tồn kho mới.
     return ProductResponseDto.from(
       await this.prisma.product.update({ where: { id }, data: { name:data.name, category:data.category, price:data.price, stock:data.stock, imageUrl:data.imageUrl, version: { increment: 1 } } }),
     );

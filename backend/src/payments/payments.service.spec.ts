@@ -25,6 +25,7 @@ describe('PaymentsService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('MOCK_PAYMENTS', 'true');
     Object.assign(order, { status: OrderStatus.PENDING, paymentMethod: null });
     paymentRepository.findOne.mockResolvedValue(null);
     orderRepository.findOne.mockResolvedValue(order);
@@ -40,6 +41,10 @@ describe('PaymentsService', () => {
       new OrderStateService(),
       new PromotionsService(),
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('marks a successful payment paid and awards loyalty points', async () => {
