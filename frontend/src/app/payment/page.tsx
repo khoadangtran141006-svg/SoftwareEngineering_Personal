@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, QrCode, ShoppingBag } from "lucide-react";
 import { getToken } from "@/services/auth";
+import { ApiError, getErrorMessage } from "@/services/api-error";
 import { useCartStore } from "@/stores/cart-store";
 import { useOrdersStore } from "@/stores/orders-store";
 
@@ -21,7 +22,7 @@ async function request<T>(path: string, token: string | null, init: RequestInit 
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = (result as { message?: string | string[] }).message;
-    throw new Error(Array.isArray(message) ? message.join(". ") : message ?? "Yêu cầu không thành công.");
+    throw new ApiError(Array.isArray(message) ? message.join(". ") : message ?? "Yêu cầu không thành công.", response.status);
   }
   return result as T;
 }
@@ -55,11 +56,14 @@ export default function PaymentPage() {
   }, [addOrder, cartItems, clearCart, itemCount, router]);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem(PENDING_ORDER_KEY);
-    if (!saved) return;
-    const id = Number(saved);
-    if (Number.isSafeInteger(id) && id > 0) setPendingId(id);
-    else sessionStorage.removeItem(PENDING_ORDER_KEY);
+    const timer = window.setTimeout(() => {
+      const saved = sessionStorage.getItem(PENDING_ORDER_KEY);
+      if (!saved) return;
+      const id = Number(saved);
+      if (Number.isSafeInteger(id) && id > 0) setPendingId(id);
+      else sessionStorage.removeItem(PENDING_ORDER_KEY);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -72,7 +76,13 @@ export default function PaymentPage() {
         setPaymentInfo(info);
         if (info.status === "PAID") completePaidOrder(info);
       } catch (error) {
-        if (active) setPaymentError(error instanceof Error ? error.message : "Không tải được trạng thái thanh toán.");
+        if (!active) return;
+        if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+          sessionStorage.removeItem(PENDING_ORDER_KEY);
+          setPendingId(null);
+          setPaymentInfo(null);
+        }
+        setPaymentError(getErrorMessage(error, "Không tải được trạng thái thanh toán."));
       }
     };
     void poll();
@@ -92,7 +102,7 @@ export default function PaymentPage() {
       setPromotionMessage(`Đã áp dụng mã ${result.code}`);
     } catch (error) {
       setPromotionDiscount(0);
-      setPromotionMessage(error instanceof Error ? error.message : "Mã khuyến mãi không hợp lệ.");
+      setPromotionMessage(getErrorMessage(error, "Mã khuyến mãi không hợp lệ."));
     }
   }
 
@@ -108,7 +118,7 @@ export default function PaymentPage() {
       setPaymentInfo(null);
       setPendingId(order.id);
     } catch (error) {
-      setPaymentError(error instanceof Error ? error.message : "Không tạo được đơn hàng.");
+      setPaymentError(getErrorMessage(error, "Không tạo được đơn hàng."));
     } finally { setBusy(false); }
   }
 
@@ -121,8 +131,15 @@ export default function PaymentPage() {
       setPendingId(null);
       setPaymentInfo(null);
       setPaymentError("Đơn hàng đã được hủy.");
-    } catch (error) { setPaymentError(error instanceof Error ? error.message : "Không hủy được đơn hàng."); }
+    } catch (error) { setPaymentError(getErrorMessage(error, "Không hủy được đơn hàng.")); }
     finally { setBusy(false); }
+  }
+
+  function closePendingOrder() {
+    sessionStorage.removeItem(PENDING_ORDER_KEY);
+    setPendingId(null);
+    setPaymentInfo(null);
+    setPaymentError("");
   }
 
   return <main className="min-h-dvh bg-[#111] px-4 py-6 text-white sm:px-6 sm:py-10"><div className="mx-auto max-w-3xl">
@@ -136,8 +153,8 @@ export default function PaymentPage() {
       <button type="button" disabled={!cartItems.length || busy || Boolean(pendingId)} onClick={() => void createOrder()} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#ffd339] px-5 font-black text-[#111] hover:bg-[#ffe16c] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Đang xử lý…" : <><QrCode size={20} /> Thanh toán</>}</button>
     </section></div>
     {pendingId && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="qr-title" className="my-6 w-full max-w-md rounded-3xl border border-white/15 bg-[#1b1b1b] p-5 shadow-2xl sm:p-7"><div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#ffd339] text-[#111]"><QrCode size={22} /></span><div><h2 id="qr-title" className="text-xl font-black">Quét VietQR để thanh toán</h2><p className="text-sm text-white/70">Mã đơn {paymentInfo?.orderCode ?? "đang tải…"}</p></div></div>
-      {paymentInfo?.qrUrl ? <><div className="mx-auto mt-5 w-full max-w-[300px] overflow-hidden rounded-2xl bg-white p-3"><img src={paymentInfo.qrUrl} alt={`VietQR thanh toán ${money(paymentInfo.total)}`} className="h-auto w-full" /></div><p className="mt-4 text-center text-2xl font-black text-[#ffd339]">{money(paymentInfo.total)}</p><p className="mt-1 text-center text-sm text-white/80">Nội dung chuyển khoản: <b className="select-all text-white">{paymentInfo.paymentReference}</b></p><p className="mt-2 flex items-center justify-center gap-1 text-xs text-white/60"><Clock3 size={14} /> Hệ thống tự kiểm tra giao dịch và cập nhật trạng thái.</p></> : paymentInfo?.expired || paymentInfo?.status === "EXPIRED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn đã hết hạn. Không chuyển tiền theo mã QR này nữa.</p> : paymentInfo?.status === "PAID" ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-[#173b27] p-4 text-[#8de0a8]"><CheckCircle2 /> Đã nhận thanh toán. Đang chuyển trang…</p> : <p className="mt-5 text-center text-white/70">Đang tải mã QR an toàn từ máy chủ…</p>}
-      {paymentInfo?.status !== "PAID" && <button type="button" disabled={busy} onClick={() => void cancelOrder()} className="mt-5 h-12 w-full rounded-xl border border-[#ff5a54]/70 font-bold text-[#ff8b85] disabled:opacity-50">Hủy đơn</button>}{paymentError && <p role="alert" className="mt-3 text-sm text-[#ff8b85]">{paymentError}</p>}
+      {paymentInfo?.qrUrl ? <><div className="mx-auto mt-5 w-full max-w-[300px] overflow-hidden rounded-2xl bg-white p-3"><img src={paymentInfo.qrUrl} alt={`VietQR thanh toán ${money(paymentInfo.total)}`} className="h-auto w-full" /></div><p className="mt-4 text-center text-2xl font-black text-[#ffd339]">{money(paymentInfo.total)}</p><p className="mt-1 text-center text-sm text-white/80">Nội dung chuyển khoản: <b className="select-all text-white">{paymentInfo.paymentReference}</b></p><p className="mt-2 flex items-center justify-center gap-1 text-xs text-white/60"><Clock3 size={14} /> Hệ thống tự kiểm tra giao dịch và cập nhật trạng thái.</p></> : paymentInfo?.expired || paymentInfo?.status === "EXPIRED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn đã hết hạn. Không chuyển tiền theo mã QR này nữa.</p> : paymentInfo?.status === "CANCELLED" ? <p role="alert" className="mt-5 rounded-xl border border-[#ff5a54]/50 bg-[#541f1d] p-4">Đơn hàng đã bị hủy.</p> : paymentInfo?.status === "PAID" ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-[#173b27] p-4 text-[#8de0a8]"><CheckCircle2 /> Đã nhận thanh toán. Đang chuyển trang…</p> : <p className="mt-5 text-center text-white/70">Đang tải mã QR an toàn từ máy chủ…</p>}
+      {paymentInfo?.status !== "PAID" && (paymentInfo?.expired || paymentInfo?.status === "EXPIRED" || paymentInfo?.status === "CANCELLED" ? <button type="button" onClick={closePendingOrder} className="mt-5 h-12 w-full rounded-xl border border-white/30 font-bold">Đóng</button> : <button type="button" disabled={busy} onClick={() => void cancelOrder()} className="mt-5 h-12 w-full rounded-xl border border-[#ff5a54]/70 font-bold text-[#ff8b85] disabled:opacity-50">Hủy đơn</button>)}{paymentError && <p role="alert" className="mt-3 text-sm text-[#ff8b85]">{paymentError}</p>}
     </section></div>}
   </main>;
 }

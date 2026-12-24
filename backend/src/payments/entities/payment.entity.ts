@@ -21,6 +21,6 @@ export class Payment {
   @Column({ type: 'integer' })
   amount!: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }

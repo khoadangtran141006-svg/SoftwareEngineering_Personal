@@ -226,7 +226,7 @@ export class OrdersService {
       .createQueryBuilder('o')
       .select('o.id', 'id')
       .where('o.status IN (:...statuses)', { statuses: CANCELLABLE_BY_CUSTOMER })
-      .andWhere(`o."createdAt" < now() - make_interval(secs => (:seconds)::double precision)`, {
+      .andWhere(`o."createdAt" < CURRENT_TIMESTAMP - make_interval(secs => (:seconds)::double precision)`, {
         seconds: maxAgeMs / 1000,
       })
       .orderBy('o.id', 'ASC')

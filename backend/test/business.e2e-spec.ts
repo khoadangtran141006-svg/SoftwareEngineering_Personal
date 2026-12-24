@@ -270,6 +270,31 @@ describe('Task 10 – nghiệp vụ backend (PostgreSQL thật)', () => {
     const backdate = (id: number, minutes: number) =>
       ds.query(`UPDATE orders SET "createdAt" = now() - ($2 || ' minutes')::interval WHERE id = $1`, [id, String(minutes)]);
 
+    it('đơn vừa tạo còn hạn và có QR khi backend chạy Asia/Ho_Chi_Minh còn database chạy UTC', async () => {
+      expect(process.env.TZ).toBe('Asia/Ho_Chi_Minh');
+      expect((await ds.query('SHOW TIME ZONE'))[0].TimeZone).toMatch(/UTC/);
+      vi.stubEnv('ORDER_EXPIRY_MINUTES', '30');
+      const order = await newOrder();
+
+      const paymentInfo = await payments.getOrderQr(order.id, userId);
+
+      expect(paymentInfo.status).toBe('PENDING');
+      expect(paymentInfo.expired).toBe(false);
+      expect(paymentInfo.qrUrl).toContain('img.vietqr.io');
+      const savedOrder = await ds.getRepository(Order).findOneByOrFail({ id: order.id });
+      expect(Math.abs(Date.now() - savedOrder.createdAt.getTime())).toBeLessThan(5000);
+
+      await sepay.receive({
+        id: `timezone-transfer-${Date.now()}`,
+        accountNumber: '0123456789',
+        transferType: 'in',
+        code: order.paymentReference ?? undefined,
+        content: order.paymentReference ?? '',
+        transferAmount: order.total,
+      });
+      expect(await statusOf(order.id)).toBe('PAID');
+    });
+
     it('khách hủy đơn chưa thanh toán của mình thì được hoàn kho', async () => {
       const order = await newOrder(2);
       expect(await stockOf()).toBe(3);

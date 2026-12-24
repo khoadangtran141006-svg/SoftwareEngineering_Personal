@@ -110,15 +110,23 @@ export class PaymentsService {
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
     if (order.userId !== userId && order.staffId !== userId) throw new ForbiddenException('Bạn không có quyền xem mã QR của đơn này.');
     const expiryMinutes = Number(process.env.ORDER_EXPIRY_MINUTES ?? 15);
-    const expiresAt = new Date(new Date(order.createdAt).getTime() + expiryMinutes * 60_000);
-    const expired = order.status === OrderStatus.PENDING && expiresAt.getTime() <= Date.now();
+    const [expiration]: Array<{ status: OrderStatus; expiresAt: Date; expired: boolean }> = await this.dataSource.query(
+      `SELECT status,
+              "createdAt" + ($2::double precision * INTERVAL '1 minute') AS "expiresAt",
+              "createdAt" + ($2::double precision * INTERVAL '1 minute') <= CURRENT_TIMESTAMP AS expired
+       FROM orders WHERE id=$1`,
+      [orderId, expiryMinutes],
+    );
+    if (!expiration) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    const expiresAt = expiration.expiresAt;
+    const expired = expiration.status === OrderStatus.PENDING && expiration.expired;
     const bankId = (process.env.BANK_ID ?? 'MB').toUpperCase();
     const account = process.env.BANK_ACCOUNT!.trim();
     const accountName = process.env.BANK_ACCOUNT_NAME!.trim();
-    const qrUrl = order.status === OrderStatus.PENDING && !expired
+    const qrUrl = expiration.status === OrderStatus.PENDING && !expired
       ? `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(account)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(order.paymentReference ?? `BI${order.id}`)}&accountName=${encodeURIComponent(accountName)}`
       : null;
-    return { id: order.id, orderCode: order.orderCode, status: expired ? 'EXPIRED' : order.status, total: order.total, paymentReference: order.paymentReference, expiresAt, expired, qrUrl };
+    return { id: order.id, orderCode: order.orderCode, status: expired ? 'EXPIRED' : expiration.status, total: order.total, paymentReference: order.paymentReference, expiresAt, expired, qrUrl };
   }
 
 }

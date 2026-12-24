@@ -55,7 +55,7 @@ export class Order {
   })
   user!: User | null;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 
   @OneToMany('OrderItem', 'order', {

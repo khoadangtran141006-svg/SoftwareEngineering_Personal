@@ -56,7 +56,12 @@ export class SepayWebhookService {
       if (order.status === OrderStatus.PAID) return mark('ORDER_ALREADY_PAID', order.id);
       if (order.status !== OrderStatus.PENDING) return mark('ORDER_NOT_PENDING', order.id);
       const expiryMinutes = Number(process.env.ORDER_EXPIRY_MINUTES ?? 15);
-      if (new Date(order.createdAt).getTime() + expiryMinutes * 60_000 <= Date.now()) {
+      const [expiration]: Array<{ expired: boolean }> = await manager.query(
+        `SELECT "createdAt" + ($2::double precision * INTERVAL '1 minute') <= CURRENT_TIMESTAMP AS expired
+         FROM orders WHERE id=$1`,
+        [order.id, expiryMinutes],
+      );
+      if (expiration.expired) {
         order.status = OrderStatus.CANCELLED;
         await manager.save(Order, order);
         await this.inventory.releaseOrder(manager, order.id);
