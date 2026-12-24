@@ -33,6 +33,8 @@ docker run --name brewlite-test-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=
 TEST_DB_PORT=5433 TEST_DB_PASSWORD=postgres JWT_SECRET=test-secret npm run test:e2e
 ```
 
+Đơn mới tại quầy luôn được tạo với `salesChannel=IN_STORE`; API từ chối yêu cầu tạo mới dùng `GRABFOOD` hoặc `SHOPEEFOOD`. Hai giá trị cũ vẫn được giữ trong dữ liệu và cột `salesChannel`; xuất CSV không lọc kênh vẫn bao gồm các đơn lịch sử đó. Test HTTP kiểm tra validation của API quầy và việc giữ đơn cũ trong báo cáo.
+
 CI (`.github/workflows/ci.yml`) chạy toàn bộ các bước trên với PostgreSQL service ở mỗi `push` và `pull_request`.
 
 ## 3. Ma trận truy vết: tiêu chí chấp nhận → kiểm thử

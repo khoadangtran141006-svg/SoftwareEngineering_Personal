@@ -22,7 +22,7 @@ export class OrdersController {
   @Post('counter')
   async createCounterOrder(@Body() dto: CreateOrderDto, @Req() request: Request & { user: { id: number; role: string } }) {
     await this.assertPermission(request, 'STAFF_SALES');
-    return this.ordersService.createOrder(dto, null, { salesChannel: dto.salesChannel ?? 'IN_STORE', staffId: request.user.id });
+    return this.ordersService.createOrder(dto, null, { salesChannel: 'IN_STORE', staffId: request.user.id });
   }
 
   @UseGuards(JwtAuthGuard)

@@ -42,6 +42,22 @@ describe('Orders API (e2e)', () => {
     expect(orders.createOrder).toHaveBeenCalledWith(expect.any(Object), 7, { salesChannel: 'ONLINE', staffId: null });
   });
 
+  it('creates counter orders as IN_STORE regardless of the request body', async () => {
+    await request(app.getHttpServer())
+      .post('/orders/counter')
+      .set('x-test-role', 'STAFF')
+      .send({ salesChannel: 'IN_STORE', items: [{ productId: 1, quantity: 1, size: 'M', toppings: [] }] })
+      .expect(201);
+    expect(orders.createOrder).toHaveBeenCalledWith(expect.any(Object), null, { salesChannel: 'IN_STORE', staffId: 7 });
+  });
+
+  it.each(['GRABFOOD', 'SHOPEEFOOD'])('rejects new orders using discontinued channel %s', async (salesChannel) => {
+    const body = { salesChannel, items: [{ productId: 1, quantity: 1, size: 'M', toppings: [] }] };
+    await request(app.getHttpServer()).post('/orders').send(body).expect(400);
+    await request(app.getHttpServer()).post('/orders/counter').set('x-test-role', 'STAFF').send(body).expect(400);
+    expect(orders.createOrder).not.toHaveBeenCalled();
+  });
+
   it('lets the authenticated customer cancel their own order', async () => {
     await request(app.getHttpServer()).patch('/orders/12/cancel').expect(200);
     expect(orders.cancelMine).toHaveBeenCalledWith(12, 7);

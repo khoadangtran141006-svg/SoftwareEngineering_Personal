@@ -43,6 +43,7 @@ export class OrdersService {
   ) {}
 
   async createOrder(createOrderDto: CreateOrderDto, userId: number | null, source: { salesChannel: 'IN_STORE' | 'GRABFOOD' | 'SHOPEEFOOD' | 'ONLINE'; staffId: number | null } = { salesChannel: userId === null ? 'IN_STORE' : 'ONLINE', staffId: null }) {
+    if (source.salesChannel === 'GRABFOOD' || source.salesChannel === 'SHOPEEFOOD') throw new BadRequestException('Kênh bán này hiện không được hỗ trợ.');
     if (source.salesChannel === 'ONLINE' || source.salesChannel === 'IN_STORE') {
       const missing = ['BANK_ACCOUNT', 'BANK_ACCOUNT_NAME'].filter((key) => !process.env[key]?.trim());
       if (missing.length) throw new BadRequestException(`Chưa cấu hình ${missing.join(' và ')}; chưa tạo đơn hàng.`);

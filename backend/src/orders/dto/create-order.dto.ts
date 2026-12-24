@@ -53,6 +53,6 @@ export class CreateOrderDto {
   promotionCode?: string;
 
   @IsOptional()
-  @IsIn(['IN_STORE', 'GRABFOOD', 'SHOPEEFOOD'])
-  salesChannel?: 'IN_STORE' | 'GRABFOOD' | 'SHOPEEFOOD';
+  @IsIn(['IN_STORE'])
+  salesChannel?: 'IN_STORE';
 }
