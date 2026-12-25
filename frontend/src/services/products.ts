@@ -3,6 +3,12 @@ import type { Product } from '@/types/product';
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+export function resolveImageUrl(imageUrl: string): string {
+  return imageUrl.startsWith('/images/') || imageUrl.startsWith('/uploads/')
+    ? `${API_URL}${imageUrl}`
+    : imageUrl;
+}
+
 export async function getProducts(): Promise<Product[]> {
   const response = await fetch(`${API_URL}/products`);
 
@@ -11,7 +17,7 @@ export async function getProducts(): Promise<Product[]> {
   }
 
   const rows = await response.json() as Product[];
-  return rows.map((product) => ({ ...product, imageUrl: product.imageUrl.startsWith('/uploads/') ? `${API_URL}${product.imageUrl}` : product.imageUrl }));
+  return rows.map((product) => ({ ...product, imageUrl: resolveImageUrl(product.imageUrl) }));
 }
 
 export async function getProductById(id: number): Promise<Product> {
@@ -26,5 +32,5 @@ export async function getProductById(id: number): Promise<Product> {
   }
 
   const product = await response.json() as Product;
-  return { ...product, imageUrl: product.imageUrl.startsWith('/uploads/') ? `${API_URL}${product.imageUrl}` : product.imageUrl };
+  return { ...product, imageUrl: resolveImageUrl(product.imageUrl) };
 }

@@ -13,9 +13,10 @@ import { SheetsOutbox1806000000000 } from './migrations/1806000000000-sheets-out
 import { QrPaymentsAndSoftDelete1807000000000 } from './migrations/1807000000000-qr-payments-and-soft-delete.js';
 import { RepairOrderPaymentReferenceConstraint1809000000000 } from './migrations/1809000000000-repair-order-payment-reference-constraint.js';
 import { OrderCreatedAtTimestamptz1810000000000 } from './migrations/1810000000000-order-created-at-timestamptz.js';
+import { MenuImages1811000000000 } from './migrations/1811000000000-menu-images.js';
 
 /** Danh sách migration của các bảng do TypeORM quản lý (bảng products do Prisma quản lý). */
-export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000, AccountRoles1800000000000, StoreManagement1801000000000, RepairProductCategoryAndPromotion1802000000000, StaffPin1803000000000, SalesChannelsAndShiftLinks1804000000000, OwnerOperations1805000000000, SheetsOutbox1806000000000, QrPaymentsAndSoftDelete1807000000000, RepairOrderPaymentReferenceConstraint1809000000000, OrderCreatedAtTimestamptz1810000000000];
+export const TYPEORM_MIGRATIONS = [InitialSchema1760000000000, OrderItemNote1798000000000, AccountRoles1800000000000, StoreManagement1801000000000, RepairProductCategoryAndPromotion1802000000000, StaffPin1803000000000, SalesChannelsAndShiftLinks1804000000000, OwnerOperations1805000000000, SheetsOutbox1806000000000, QrPaymentsAndSoftDelete1807000000000, RepairOrderPaymentReferenceConstraint1809000000000, OrderCreatedAtTimestamptz1810000000000, MenuImages1811000000000];
 
 /**
  * Cấu hình kết nối TypeORM.
@@ -39,7 +40,7 @@ export function buildTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions
   return {
     type: 'postgres',
     ...connection,
-    ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
+    ...(config.get<string>('DB_SSL') === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
     autoLoadEntities: true,
     synchronize: false,
     migrations: TYPEORM_MIGRATIONS,
