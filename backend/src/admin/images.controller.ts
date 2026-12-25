@@ -27,6 +27,7 @@ export class ImagesController {
     response.setHeader('Content-Length', image.imageData.length);
     response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     response.send(image.imageData);
   }
 }

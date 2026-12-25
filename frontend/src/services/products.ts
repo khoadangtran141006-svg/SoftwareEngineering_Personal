@@ -4,7 +4,7 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 export function resolveImageUrl(imageUrl: string): string {
-  return imageUrl.startsWith('/images/') || imageUrl.startsWith('/uploads/')
+  return /^\/(uploads\/|images\/[0-9a-f]{8}-)/i.test(imageUrl)
     ? `${API_URL}${imageUrl}`
     : imageUrl;
 }
