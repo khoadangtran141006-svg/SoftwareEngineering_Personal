@@ -156,7 +156,7 @@ export default function MenuPage() {
       </section>
 
       {/* STICKY SEARCH */}
-      <section className="sticky top-[72px] z-30 border-b border-[#363636] bg-[#111111]/95 backdrop-blur-xl">
+      <section className="sticky top-18 z-30 border-b border-[#363636] bg-[#111111]/95 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-6 py-4 sm:px-8 lg:px-10">
           <div className="relative max-w-4xl">
             <div className="flex items-center gap-3 rounded-2xl border border-[#704329]/10 bg-[#202020] px-4 py-3 shadow-[0_10px_35px_rgba(63,36,23,0.08)]">
@@ -278,7 +278,7 @@ export default function MenuPage() {
 
         {/* LOADING */}
         {loading && (
-          <div className="flex min-h-[350px] items-center justify-center rounded-[28px] border border-[#363636] bg-[#202020]">
+          <div className="flex min-h-87.5 items-center justify-center rounded-[28px] border border-[#363636] bg-[#202020]">
             <div className="flex flex-col items-center gap-4 text-[#ffd339]">
               <Loader2
                 size={30}
@@ -324,10 +324,10 @@ export default function MenuPage() {
               <Link
                 key={product.id}
                 href={`/products/${product.id}`}
-                className="group overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] transition-all duration-300 hover:-translate-y-1 hover:border-[#4a4a4a] hover:shadow-[0_20px_55px_rgba(63,36,23,0.10)]"
+                className="group overflow-hidden rounded-3xl border border-[#363636] bg-[#202020] transition-all duration-300 hover:-translate-y-1 hover:border-[#4a4a4a] hover:shadow-[0_20px_55px_rgba(63,36,23,0.10)]"
               >
                 {/* IMAGE */}
-                <div className="relative aspect-[4/3] overflow-hidden bg-[#f1e7dc]">
+                <div className="relative aspect-4/3 overflow-hidden bg-[#f1e7dc]">
                   <Image
                     src={product.image}
                     alt={product.name}
@@ -337,7 +337,7 @@ export default function MenuPage() {
                     className="object-cover transition duration-700 group-hover:scale-105"
                   />
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-60" />
+                  <div className="absolute inset-0 bg-linear-to-t from-black/20 via-transparent to-transparent opacity-60" />
 
                   <div className="absolute left-4 top-4 rounded-full bg-[#202020]/95 px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#ffd339] shadow-sm backdrop-blur">
                     {product.category}

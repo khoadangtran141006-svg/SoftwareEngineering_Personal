@@ -49,7 +49,7 @@ export default function HomePage() {
       ========================================================= */}
       <section className="px-4 pb-6 pt-4 sm:px-6 lg:px-8 lg:pt-6">
         <div className="mx-auto max-w-7xl">
-          <div className="relative min-h-[560px] overflow-hidden rounded-[28px] bg-[#161616] sm:min-h-[620px] lg:min-h-[650px]">
+          <div className="relative min-h-140 overflow-hidden rounded-[28px] bg-[#161616] sm:min-h-155 lg:min-h-162.5">
             {/* Background image */}
             <div
               className="absolute inset-0 bg-cover bg-center"
@@ -60,19 +60,19 @@ export default function HomePage() {
             />
 
             {/* Dark overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#21120c]/90 via-[#21120c]/65 to-[#21120c]/10" />
+            <div className="absolute inset-0 bg-linear-to-r from-[#21120c]/90 via-[#21120c]/65 to-[#21120c]/10" />
 
             {/* Decorative glow */}
             <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#ffd339]/20 blur-3xl" />
 
-            <div className="relative flex min-h-[560px] items-center px-7 py-16 sm:px-12 lg:min-h-[650px] lg:px-20">
+            <div className="relative flex min-h-140 items-center px-7 py-16 sm:px-12 lg:min-h-162.5 lg:px-20">
               <div className="max-w-2xl">
                 <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#202020]/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur-md">
                   <Sparkles size={14} />
                   Cà phê ngon, mỗi ngày
                 </div>
 
-                <h1 className="max-w-xl text-5xl font-semibold leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-8xl">
+                <h1 className="max-w-xl text-5xl font-semibold leading-[0.98] tracking-tighter text-white sm:text-6xl lg:text-8xl">
                   Good Coffee
                   <br />
                   <span className="text-[#ffdf69]">Better Days</span>
@@ -206,9 +206,9 @@ export default function HomePage() {
               <Link
                 href={`/products/${product.id}`}
                 key={product.id}
-                className="group overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_25px_60px_rgba(63,36,23,0.10)]"
+                className="group overflow-hidden rounded-3xl border border-[#363636] bg-[#202020] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_25px_60px_rgba(63,36,23,0.10)]"
               >
-                <div className="relative aspect-[4/3] overflow-hidden">
+                <div className="relative aspect-4/3 overflow-hidden">
                   <Image
                     src={product.image}
                     alt={product.name}
@@ -283,7 +283,7 @@ export default function HomePage() {
               <Link
                 key={category.title}
                 href="/menu"
-                className="group relative min-h-[300px] overflow-hidden rounded-[24px]"
+                className="group relative min-h-75 overflow-hidden rounded-3xl"
               >
                 <div
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
@@ -292,7 +292,7 @@ export default function HomePage() {
                   }}
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#241711]/85 via-[#241711]/20 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-[#241711]/85 via-[#241711]/20 to-transparent" />
 
                 <div className="absolute bottom-0 left-0 right-0 p-6">
                   <div className="flex items-end justify-between">

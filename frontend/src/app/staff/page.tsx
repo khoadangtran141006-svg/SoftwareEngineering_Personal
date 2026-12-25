@@ -180,7 +180,7 @@ export default function StaffPage() {
                   sizes="(max-width: 768px) 100vw, 40vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 text-xs text-white">
+                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-3 pb-2 pt-8 text-xs text-white">
                   <a
                     href="https://commons.wikimedia.org/wiki/File:2019_02_Rustic_Barista_Specialty_Coffee_Korat_01.jpg"
                     target="_blank"

@@ -158,7 +158,7 @@ function OrderSuccessContent() {
       </section>
 
       {invoiceOpen && order && (
-        <div className="fixed inset-0 z-[110] grid place-items-center overflow-y-auto bg-black/80 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setInvoiceOpen(false); }}>
+        <div className="fixed inset-0 z-110 grid place-items-center overflow-y-auto bg-black/80 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setInvoiceOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="invoice-title" className="my-6 w-full max-w-xl rounded-3xl border border-white/15 bg-[#1b1b1b] p-5 text-white shadow-2xl sm:p-7">
             <header className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div><h2 id="invoice-title" className="text-xl font-black">Hóa đơn</h2><p className="mt-1 text-sm text-white/65">{order.orderCode}</p></div>
