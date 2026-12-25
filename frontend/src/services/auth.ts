@@ -1,3 +1,5 @@
+import { LEGACY_PENDING_ORDER_KEY } from "./pending-order";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const TOKEN_KEY = "bike-token";
 const USER_KEY = "bike-user";
@@ -52,6 +54,7 @@ function storeSession(result: { accessToken: string; user: AuthUser }, remember:
   window.localStorage.removeItem(USER_KEY);
   window.sessionStorage.removeItem(TOKEN_KEY);
   window.sessionStorage.removeItem(USER_KEY);
+  window.sessionStorage.removeItem(LEGACY_PENDING_ORDER_KEY);
   window.localStorage.removeItem("brewlite-token");
   window.localStorage.removeItem("brewlite-user");
   const storage = remember ? window.localStorage : window.sessionStorage;
@@ -101,6 +104,7 @@ export function signOut() {
   window.localStorage.removeItem(USER_KEY);
   window.sessionStorage.removeItem(TOKEN_KEY);
   window.sessionStorage.removeItem(USER_KEY);
+  window.sessionStorage.removeItem(LEGACY_PENDING_ORDER_KEY);
   window.localStorage.removeItem("brewlite-token");
   window.localStorage.removeItem("brewlite-user");
   window.dispatchEvent(new Event("bike-auth-change"));

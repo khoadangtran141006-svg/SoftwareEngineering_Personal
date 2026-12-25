@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
+import { vi } from 'vitest';
 
 import { User } from '../src/users/entities/user.entity.js';
 import { Product } from '../src/products/entities/product.entity.js';
@@ -42,6 +43,10 @@ describe('Hiệu năng (PostgreSQL thật, dữ liệu mẫu)', () => {
   }
 
   beforeAll(async () => {
+    vi.stubEnv('MOCK_PAYMENTS', 'true');
+    vi.stubEnv('BANK_ID', 'MB');
+    vi.stubEnv('BANK_ACCOUNT', '0123456789');
+    vi.stubEnv('BANK_ACCOUNT_NAME', 'E2E TEST');
     ds = new DataSource({
       type: 'postgres',
       host: process.env.TEST_DB_HOST ?? 'localhost',
@@ -93,6 +98,7 @@ describe('Hiệu năng (PostgreSQL thật, dữ liệu mẫu)', () => {
 
   afterAll(async () => {
     if (ds?.isInitialized) await ds.destroy();
+    vi.unstubAllEnvs();
   });
 
   it(`GET /orders/me (120 đơn, mỗi đơn 2 dòng hàng): p95 dưới ${LIMIT_MS} ms`, async () => {

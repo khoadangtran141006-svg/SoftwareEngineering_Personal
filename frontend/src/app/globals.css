@@ -34,6 +34,7 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
@@ -55,6 +56,17 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+select {
+  color-scheme: dark;
+  color: var(--text-primary);
+  background-color: var(--coffee-800);
+}
+
+select option {
+  color: var(--text-primary);
+  background-color: var(--coffee-800);
 }
 
 button {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { getToken } from "@/services/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-const channels = [["", "Tất cả kênh"], ["IN_STORE", "Tại quán"], ["GRABFOOD", "GrabFood"], ["SHOPEEFOOD", "ShopeeFood"], ["ONLINE", "Đặt trực tuyến"]];
+const channels = [["", "Tất cả kênh"], ["IN_STORE", "Tại quán"], ["ONLINE", "Đặt trực tuyến"]];
 
 export default function OrdersExportPage() {
   const [from, setFrom] = useState("");

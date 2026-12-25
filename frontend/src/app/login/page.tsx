@@ -70,7 +70,7 @@ function LoginContent() {
       window.localStorage.setItem("bike-selected-role", mode);
       const next = search.get("next");
       if (user.mustChangePin || user.mustChangePassword) router.replace("/staff");
-      else router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : mode === "CUSTOMER" ? "/menu" : "/staff");
+      else router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : mode === "CUSTOMER" ? "/menu" : mode === "OWNER" ? "/staff/dashboard" : "/staff");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Đăng nhập không thành công.");
     } finally {

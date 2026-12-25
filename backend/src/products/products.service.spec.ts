@@ -17,7 +17,7 @@ describe('ProductsService', () => {
 
   it('lists products in stable id order', async () => {
     await expect(service.findAll()).resolves.toEqual([product]);
-    expect(prisma.product.findMany).toHaveBeenCalledWith({ orderBy: { id: 'asc' } });
+    expect(prisma.product.findMany).toHaveBeenCalledWith({ where: { deletedAt: null }, orderBy: { id: 'asc' } });
   });
 
   it('returns one product by id', async () => {

@@ -91,8 +91,8 @@ function getStatusInfo(status: OrderStatus) {
 
     case "COMPLETED":
       return {
-        label: "Hoàn thành",
-        description: "Đơn hàng đã hoàn tất",
+        label: "Đã giao",
+        description: "Đơn hàng đã được giao cho bạn",
         icon: Check,
         className:
           "bg-[#edf6ee] text-[#3e7145] border-[#cfe2d1]",

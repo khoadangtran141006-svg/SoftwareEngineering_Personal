@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Order } from './entities/order.entity.js';
@@ -43,6 +43,12 @@ export class OrdersService {
   ) {}
 
   async createOrder(createOrderDto: CreateOrderDto, userId: number | null, source: { salesChannel: 'IN_STORE' | 'GRABFOOD' | 'SHOPEEFOOD' | 'ONLINE'; staffId: number | null } = { salesChannel: userId === null ? 'IN_STORE' : 'ONLINE', staffId: null }) {
+    if (source.salesChannel === 'GRABFOOD' || source.salesChannel === 'SHOPEEFOOD') throw new BadRequestException('Kênh bán này hiện không được hỗ trợ.');
+    if (source.salesChannel === 'ONLINE' || source.salesChannel === 'IN_STORE') {
+      const missing = ['BANK_ACCOUNT', 'BANK_ACCOUNT_NAME'].filter((key) => !process.env[key]?.trim());
+      if (missing.length) throw new BadRequestException(`Chưa cấu hình ${missing.join(' và ')}; chưa tạo đơn hàng.`);
+      if ((process.env.BANK_ID ?? 'MB').toUpperCase() !== 'MB') throw new BadRequestException('BANK_ID phải là MB để tạo đơn VietQR.');
+    }
     return this.dataSource.transaction(async (manager) => {
       // Chống giữ kho: mỗi khách chỉ có tối đa vài đơn chưa thanh toán. Khóa dòng user để không lách bằng gửi đồng thời.
       if (userId !== null) await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
@@ -57,7 +63,7 @@ export class OrdersService {
 
       for (const item of createOrderDto.items) {
         const product = await manager.findOne(Product, {
-          where: { id: item.productId },
+          where: { id: item.productId, deletedAt: IsNull() },
         });
 
         if (!product) {
@@ -106,6 +112,8 @@ export class OrdersService {
       });
 
       const savedOrder = await manager.save(Order, order);
+      savedOrder.paymentReference = `BI${savedOrder.id}`;
+      await manager.save(Order, savedOrder);
 
       for (const item of orderItems) await this.inventory.reserveRecipe(manager, Number(item.productId), String(item.size), (item.toppings ?? []) as string[], Number(item.quantity), savedOrder.id);
 
@@ -123,6 +131,7 @@ export class OrdersService {
       return {
         id: savedOrder.id,
         orderCode: savedOrder.orderCode,
+        paymentReference: savedOrder.paymentReference,
         status: savedOrder.status,
         total: savedOrder.total,
         discount,
@@ -163,6 +172,7 @@ export class OrdersService {
     return this.dataSource.transaction(async (manager) => {
       const order = await manager.findOne(Order, { where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+      if (method === 'Tiền mặt' && !['GRABFOOD', 'SHOPEEFOOD'].includes(order.salesChannel)) throw new BadRequestException('Đơn mới chỉ nhận chuyển khoản VietQR.');
       if (!CANCELLABLE_BY_CUSTOMER.includes(order.status as OrderStatus)) {
         throw new BadRequestException('Đơn hàng không ở trạng thái chờ thanh toán');
       }
@@ -180,11 +190,11 @@ export class OrdersService {
         amount: order.total,
       }));
       await manager.query(`INSERT INTO cash_entries(direction,category,amount,description,"paymentMethod","actorId",order_id) VALUES('IN','ORDER',$1,$2,$3,$4,$5)`,[order.total,`Thu đơn ${order.orderCode}`,method,actorId??null,order.id]);
+      if (actorId) await manager.query('INSERT INTO audit_logs("actorId",action,entity,"entityId",details) VALUES($1,$2,$3,$4,$5)',[actorId,'MANUAL_PAYMENT_CONFIRMATION','ORDER',String(order.id),JSON.stringify({method,total:order.total})]);
       await manager.query(`INSERT INTO sheet_sync_outbox(event_type,payload) VALUES('ORDER_PAID',$1::jsonb)`,[JSON.stringify({ orderId:order.id, orderCode:order.orderCode, paidAt:new Date().toISOString(), channel:order.salesChannel, paymentMethod:method, total:order.total })]);
       return order;
     });
   }
-
   /** Nhân viên cập nhật trạng thái đơn (theo state machine). */
   async updateStatus(id: number, next: OrderStatus, actorId?:number) {
     return this.changeStatus(id, next, {actorId});
@@ -201,6 +211,10 @@ export class OrdersService {
     });
   }
 
+  async cancelPendingByStaff(id: number, actorId: number) {
+    return this.changeStatus(id, OrderStatus.CANCELLED, { allowedFrom: CANCELLABLE_BY_CUSTOMER, actorId });
+  }
+
   /**
    * Hủy các đơn chưa thanh toán đã tạo quá lâu để trả lại tồn kho đã giữ chỗ.
    * Trả về số đơn đã được hủy.
@@ -212,7 +226,7 @@ export class OrdersService {
       .createQueryBuilder('o')
       .select('o.id', 'id')
       .where('o.status IN (:...statuses)', { statuses: CANCELLABLE_BY_CUSTOMER })
-      .andWhere(`o."createdAt" < now() - make_interval(secs => (:seconds)::double precision)`, {
+      .andWhere(`o."createdAt" < CURRENT_TIMESTAMP - make_interval(secs => (:seconds)::double precision)`, {
         seconds: maxAgeMs / 1000,
       })
       .orderBy('o.id', 'ASC')
@@ -283,6 +297,6 @@ export class OrdersService {
 
     const random = Math.floor(100000 + Math.random() * 900000);
 
-    return `BL-${date}-${random}`;
+    return `BI-${date}-${random}`;
   }
 }

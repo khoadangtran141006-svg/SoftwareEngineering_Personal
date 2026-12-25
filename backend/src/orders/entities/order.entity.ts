@@ -24,6 +24,9 @@ export class Order {
   @Column({ type: 'varchar', unique: true, length: 30 })
   orderCode!: string;
 
+  @Column({ name: 'payment_reference', type: 'varchar', unique: true, length: 32, nullable: true })
+  paymentReference!: string | null;
+
   @Column({
     type: 'varchar',
     length: 30,
@@ -52,7 +55,7 @@ export class Order {
   })
   user!: User | null;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 
   @OneToMany('OrderItem', 'order', {

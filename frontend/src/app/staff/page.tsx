@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchMe, getToken, type AuthUser } from "@/services/auth";
@@ -168,7 +169,54 @@ export default function StaffPage() {
 
         {error && <p role="alert" className="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
 
-        {user.role==='OWNER'&&(inventoryWarnings.lowIngredients.length>0||inventoryWarnings.missingRecipes.length>0)&&<section className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm"><h2 className="font-semibold">Cảnh báo kho</h2>{inventoryWarnings.lowIngredients.map(i=><p key={`low-${i.id}`}>Sắp hết: {i.name} ({i.stock} {i.usage_unit})</p>)}{inventoryWarnings.missingRecipes.map(p=><p key={`recipe-${p.id}`}>Chưa có công thức: {p.name} · đơn vẫn bán được, chưa trừ kho</p>)}</section>}
+        {user.role === "OWNER" &&
+          (inventoryWarnings.lowIngredients.length > 0 || inventoryWarnings.missingRecipes.length > 0) && (
+            <section className="mb-5 grid overflow-hidden rounded-2xl border border-amber-300 bg-amber-50 text-sm text-stone-900 md:grid-cols-[minmax(15rem,0.9fr)_1.1fr]">
+              <div className="relative min-h-56 md:min-h-full">
+                <Image
+                  src="/images/barista-coffee-korat.jpg"
+                  alt="Barista đang pha cà phê tại quán Rustic Barista Specialty Coffee ở Korat"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 40vw"
+                  className="object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 text-xs text-white">
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:2019_02_Rustic_Barista_Specialty_Coffee_Korat_01.jpg"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    Ảnh: Takeaway · Wikimedia Commons
+                  </a>
+                  {" · "}
+                  <a
+                    href="https://creativecommons.org/licenses/by-sa/4.0/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    CC BY-SA 4.0
+                  </a>
+                </div>
+              </div>
+              <div className="p-5 sm:p-6">
+                <h2 className="text-base font-semibold">Cảnh báo kho</h2>
+                <div className="mt-2 space-y-1">
+                  {inventoryWarnings.lowIngredients.map((ingredient) => (
+                    <p key={`low-${ingredient.id}`}>
+                      Sắp hết: {ingredient.name} ({ingredient.stock} {ingredient.usage_unit})
+                    </p>
+                  ))}
+                  {inventoryWarnings.missingRecipes.map((product) => (
+                    <p key={`recipe-${product.id}`}>
+                      Chưa có công thức: {product.name} · đơn vẫn bán được, chưa trừ kho
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
 
         <Link href="/staff/products" className="mb-4 inline-block font-semibold underline">Quản lý menu và tồn kho</Link>
         <section className="mb-6 rounded-3xl border border-[#363636] bg-[#202020] p-4">

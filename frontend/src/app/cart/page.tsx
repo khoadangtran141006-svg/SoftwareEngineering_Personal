@@ -230,6 +230,7 @@ export default function CartPage() {
                             src={item.image}
                             alt={item.name}
                             fill
+                            unoptimized
                             sizes="(max-width: 640px) 96px, 128px"
                             className="object-cover transition-transform duration-500 hover:scale-105"
                           />

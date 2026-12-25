@@ -25,6 +25,7 @@ describe('PaymentsService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('MOCK_PAYMENTS', 'true');
     Object.assign(order, { status: OrderStatus.PENDING, paymentMethod: null });
     paymentRepository.findOne.mockResolvedValue(null);
     orderRepository.findOne.mockResolvedValue(order);
@@ -42,11 +43,29 @@ describe('PaymentsService', () => {
     );
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('marks a successful payment paid and awards loyalty points', async () => {
     await service.pay({ orderId: 2, method: 'QR Code', token: 'approved' }, 'idem-1', 5);
     expect(order.status).toBe(OrderStatus.PAID);
     expect(order.paymentMethod).toBe('QR Code');
     expect(manager.increment).toHaveBeenCalledWith(User, { id: 5 }, 'loyaltyPoints', 4);
+  });
+
+  it.each([
+    { method: 'Thẻ ngân hàng', cardNumber: '4242424242424242' },
+    { method: 'Ví điện tử', otp: '123456' },
+  ])('routes $method payments through the mock processor', async (details) => {
+    await service.pay({ orderId: 2, ...details } as never, `${details.method}-key`, 5);
+    expect(mock.charge).toHaveBeenCalledWith(expect.objectContaining(details));
+    expect(order.status).toBe(OrderStatus.PAID);
+  });
+
+  it('rejects unsupported payment methods before charging', async () => {
+    await expect(service.pay({ orderId: 2, method: 'Tiền mặt' } as never, 'cash-key', 5)).rejects.toBeInstanceOf(BadRequestException);
+    expect(mock.charge).not.toHaveBeenCalled();
   });
 
   it('returns the recorded payment for a repeated idempotency key', async () => {

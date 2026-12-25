@@ -34,3 +34,4 @@ Thumbs.db
 !.vscode/launch.json
 # TypeScript build cache
 *.tsbuildinfo
+backups/
