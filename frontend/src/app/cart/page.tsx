@@ -134,7 +134,7 @@ export default function CartPage() {
       ========================================================== */}
       {removedItem && (
         <div
-          className="fixed bottom-5 left-1/2 z-[60] w-[calc(100%-32px)] max-w-md -translate-x-1/2"
+          className="fixed bottom-5 left-1/2 z-60 w-[calc(100%-32px)] max-w-md -translate-x-1/2"
           aria-live="polite"
         >
           <div className="flex items-center gap-3 rounded-2xl border border-[#363636] bg-[#161616] px-4 py-3.5 text-white shadow-[0_15px_45px_rgba(63,36,23,0.22)]">
@@ -220,7 +220,7 @@ export default function CartPage() {
                 {cartItems.map((item) => (
                   <article
                     key={item.cartKey}
-                    className="overflow-hidden rounded-[24px] border border-[#363636] bg-[#202020] shadow-[0_10px_35px_rgba(63,36,23,0.05)] transition-shadow duration-300 hover:shadow-[0_14px_40px_rgba(63,36,23,0.08)]"
+                    className="overflow-hidden rounded-3xl border border-[#363636] bg-[#202020] shadow-[0_10px_35px_rgba(63,36,23,0.05)] transition-shadow duration-300 hover:shadow-[0_14px_40px_rgba(63,36,23,0.08)]"
                   >
                     <div className="p-4 sm:p-5">
                       <div className="flex gap-4 sm:gap-5">

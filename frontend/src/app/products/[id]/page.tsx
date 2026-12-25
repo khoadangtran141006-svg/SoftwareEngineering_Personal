@@ -248,7 +248,7 @@ export default function ProductDetailPage({
   if (loading) {
     return (
       <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
-        <div className="mx-auto flex min-h-[650px] max-w-7xl items-center justify-center px-6 sm:px-8 lg:px-10">
+        <div className="mx-auto flex min-h-162.5 max-w-7xl items-center justify-center px-6 sm:px-8 lg:px-10">
           <div className="flex flex-col items-center gap-4 text-[#ffd339]">
             <Loader2
               size={34}
@@ -271,7 +271,7 @@ export default function ProductDetailPage({
   if (error || !product) {
     return (
       <main className="min-h-screen bg-[#111111] text-[#f5f5f5]">
-        <div className="mx-auto flex min-h-[650px] max-w-3xl items-center justify-center px-6">
+        <div className="mx-auto flex min-h-162.5 max-w-3xl items-center justify-center px-6">
           <div className="w-full rounded-[28px] border border-[#363636] bg-[#202020] p-8 text-center shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#1b1b1b] text-[#ffd339]">
               <ShoppingCart size={28} />
@@ -333,7 +333,7 @@ export default function ProductDetailPage({
               IMAGE
           ================================================== */}
           <div className="lg:sticky lg:top-8">
-            <div className="overflow-hidden rounded-[32px] border border-[#363636] bg-[#202020] shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
+            <div className="overflow-hidden rounded-4xl border border-[#363636] bg-[#202020] shadow-[0_18px_55px_rgba(63,36,23,0.08)]">
               <div className="relative aspect-square overflow-hidden bg-[#1b1b1b]">
                 <Image
                   data-product-hero-image
@@ -351,7 +351,7 @@ export default function ProductDetailPage({
           {/* =================================================
               DETAILS
           ================================================== */}
-          <div className="rounded-[32px] border border-[#363636] bg-[#202020] p-6 shadow-[0_18px_55px_rgba(63,36,23,0.08)] sm:p-8 lg:p-10">
+          <div className="rounded-4xl border border-[#363636] bg-[#202020] p-6 shadow-[0_18px_55px_rgba(63,36,23,0.08)] sm:p-8 lg:p-10">
             {/* CATEGORY */}
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffcf24]">
               {product.categoryName ?? getCategoryName(product.category)}
