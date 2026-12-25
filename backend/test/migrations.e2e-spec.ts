@@ -9,6 +9,7 @@ import { Order } from '../src/orders/entities/order.entity.js';
 import { OrderItem } from '../src/orders/entities/order-item.entity.js';
 import { Payment } from '../src/payments/entities/payment.entity.js';
 import { PasswordResetToken } from '../src/auth/entities/password-reset-token.entity.js';
+import { MenuImage } from '../src/admin/entities/menu-image.entity.js';
 import { TYPEORM_MIGRATIONS } from '../src/database/typeorm.config.js';
 
 /**
@@ -20,7 +21,7 @@ import { TYPEORM_MIGRATIONS } from '../src/database/typeorm.config.js';
  * CẢNH BÁO: schema của database test bị xóa sạch mỗi lần chạy.
  */
 describe('Migration TypeORM', () => {
-  const entities = [User, Product, Order, OrderItem, Payment, PasswordResetToken];
+  const entities = [User, Product, Order, OrderItem, Payment, PasswordResetToken, MenuImage];
   const connection = {
     type: 'postgres' as const,
     host: process.env.TEST_DB_HOST ?? 'localhost',

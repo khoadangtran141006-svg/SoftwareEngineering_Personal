@@ -181,6 +181,7 @@ Trên Windows PowerShell, đặt biến bằng $env:TEN_BIEN="gia tri" rồi ch�
 | [docs/demo-script.md](docs/demo-script.md) | Kịch bản demo và lệnh đo thời gian phản hồi |
 | [docs/release-notes.md](docs/release-notes.md) | Tính năng, hạn chế đã biết của v1.0.0 |
 | [docs/deploy.md](docs/deploy.md) | Triển khai bản demo trực tuyến (cơ sở dữ liệu, backend, frontend, biến môi trường) |
+| [docs/deploy-free.md](docs/deploy-free.md) | Triển khai bản dùng thử trên Neon, Render Free và Vercel |
 
 ## Ghi chú
 
@@ -192,7 +193,7 @@ Các trang quản trị hiện có tại `/staff`. Đặt `OWNER_EMAIL`, `OWNER_
 
 STAFF dùng `/staff` để xem đơn chờ thu tiền và quầy pha chế, `/staff/counter` để bán khách vãng lai, `/staff/shifts` để mở/đóng ca. OWNER có thêm `/staff/products`, `/staff/ingredients`, `/staff/reports`, `/staff/settings` và `/staff/staff`. API quản trị xác thực vai trò riêng ở backend.
 
-Menu lấy từ PostgreSQL. OWNER quản lý danh mục, món, size/giá, topping, topping áp dụng cho món và mã khuyến mãi. Ảnh JPG/PNG/WebP tối đa 5 MB được lưu ở volume `brewlite-uploads`; volume này nên được sao lưu cùng database. Đơn lưu snapshot tên món, size, giá và topping tại thời điểm bán.
+Menu lấy từ PostgreSQL. OWNER quản lý danh mục, món, size/giá, topping, topping áp dụng cho món và mã khuyến mãi. Ảnh JPG/PNG/WebP tối đa 5 MB tải lên mới được lưu trong bảng `menu_images` của PostgreSQL. Compose vẫn giữ volume `brewlite-uploads` để phục vụ ảnh cũ trong `uploads`; URL ảnh ngoài tiếp tục được hỗ trợ. Xem [hướng dẫn triển khai miễn phí](docs/deploy-free.md). Đơn lưu snapshot tên món, size, giá và topping tại thời điểm bán.
 
 Kho nguyên liệu lưu tồn theo đơn vị dùng. Hệ số quy đổi là số đơn vị dùng trên một đơn vị nhập (ví dụ kg → g: 1000). Công thức mặc định cho món và các nguyên liệu mẫu được tạo bằng TypeORM migration; có thể nhập thêm nguyên liệu, phiếu nhập, công thức, kiểm kê và hao hụt trong trang kho. Món thiếu công thức vẫn bán được, không trừ kho và được liệt kê trên dashboard OWNER. Ghi chú ít đường/ít đá không làm thay đổi định lượng chuẩn.
 
@@ -200,7 +201,7 @@ Thanh toán thành công và xác nhận thu tại quầy tự ghi khoản thu. 
 
 ### Migration và kiểm chứng
 
-Khi triển khai, backend chạy Prisma migration trước rồi TypeORM migration khi khởi động. Migration chỉ thêm cột/bảng và giữ nguyên đơn/sản phẩm hiện có. Trước khi áp dụng vào database đang bán thật, sao lưu database và volume ảnh theo hướng dẫn [docs/deploy.md](docs/deploy.md).
+Khi triển khai, backend chạy Prisma migration trước rồi TypeORM migration khi khởi động. Migration chỉ thêm cột/bảng và giữ nguyên đơn/sản phẩm hiện có. Ảnh mới nằm trong PostgreSQL; sao lưu database và giữ volume `brewlite-uploads` nếu còn ảnh cũ trên filesystem.
 
 ```powershell
 cd backend

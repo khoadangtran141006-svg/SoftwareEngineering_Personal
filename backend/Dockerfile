@@ -10,7 +10,7 @@ RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NODE_ENV=production TZ=Asia/Ho_Chi_Minh MOCK_PAYMENTS=false
 COPY package*.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./

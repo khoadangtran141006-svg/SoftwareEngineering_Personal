@@ -88,6 +88,6 @@ Tạo backup custom-format của database bằng `scripts/backup-postgres.ps1`. 
 
 ## Dữ liệu vận hành
 
-Sao lưu cả PostgreSQL và volume `brewlite-uploads`. Giữ bản sao ngoài máy chủ và kiểm tra phục hồi định kỳ. Không lưu file backup trong volume database duy nhất.
+Sao lưu PostgreSQL để bảo vệ dữ liệu và ảnh menu mới trong bảng `menu_images`. Nếu còn ảnh cũ trên filesystem local, sao lưu thêm volume `brewlite-uploads`. Giữ bản sao ngoài máy chủ và kiểm tra phục hồi định kỳ. Không lưu file backup trong volume database duy nhất.
 
 VietQR cần `BANK_ID`, `BANK_ACCOUNT`, `BANK_ACCOUNT_NAME`; giao dịch chuyển khoản vẫn chờ nhân viên xác nhận. Cài PWA bằng **Add to Home Screen** trên iPhone hoặc **Install app** trên Android; trang offline chỉ hiển thị hướng dẫn kết nối lại, không chứa dữ liệu đơn hàng hay tài khoản. Cấu hình đồng bộ Sheets tùy chọn theo [docs/google-sheets-sync.md](google-sheets-sync.md).

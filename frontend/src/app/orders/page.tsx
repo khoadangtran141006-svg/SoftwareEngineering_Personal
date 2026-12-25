@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getToken } from "@/services/auth";
+import { resolveImageUrl } from "@/services/products";
 
 import type {
   Order,
@@ -141,7 +142,7 @@ export default function OrdersPage() {
           createdAt: order.createdAt,
           status: order.status,
           paymentMethod: (["Ví điện tử", "Thẻ ngân hàng"] as const).find((method) => method === order.paymentMethod) ?? "QR Code",
-          items: order.items.map((item) => ({ id: item.id, name: item.productNameSnapshot ?? item.product.name, image: item.product.imageUrl, category: item.product.category, size: item.sizeNameSnapshot ?? item.size, toppings: item.toppings ?? [], note: "", unitPrice: item.unitPriceSnapshot ?? Math.floor(item.lineTotal / item.quantity), quantity: item.quantity })),
+          items: order.items.map((item) => ({ id: item.id, name: item.productNameSnapshot ?? item.product.name, image: resolveImageUrl(item.product.imageUrl), category: item.product.category, size: item.sizeNameSnapshot ?? item.size, toppings: item.toppings ?? [], note: "", unitPrice: item.unitPriceSnapshot ?? Math.floor(item.lineTotal / item.quantity), quantity: item.quantity })),
           totalQuantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
           total: order.total,
         })));

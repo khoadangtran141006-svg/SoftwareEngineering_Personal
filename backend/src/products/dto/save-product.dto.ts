@@ -13,6 +13,6 @@ export class SaveProductDto {
   @IsInt() @Min(0) @Max(100_000)
   stock!: number;
 
-  @Matches(/^(https:\/\/images\.unsplash\.com\/|\/images\/)/, { message: 'Ảnh phải bắt đầu bằng /images/ hoặc https://images.unsplash.com/' })
+  @Matches(/^(https:\/\/images\.unsplash\.com\/|\/images\/|\/uploads\/)/, { message: 'Ảnh phải bắt đầu bằng /images/, /uploads/ hoặc https://images.unsplash.com/' })
   imageUrl!: string;
 }
