@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import {
-  Coffee,
   ShoppingCart,
   UserRound,
   Menu,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import BrandLogo from '@/components/BrandLogo';
 import { useCartStore } from '@/stores/cart-store';
 
 export default function Header() {
@@ -27,9 +27,7 @@ export default function Header() {
           className="group flex items-center gap-2.5"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ffd339] text-black shadow-sm transition-transform duration-300 group-hover:scale-105">
-            <Coffee size={21} strokeWidth={2.2} />
-          </div>
+          <BrandLogo size={40} />
 
           <div>
             <div className="text-[18px] font-bold tracking-[-0.03em] text-[#f5f5f5]">
@@ -67,7 +65,6 @@ export default function Header() {
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          <Link href="/login?switch=1" className="hidden rounded-full border border-[#3a3a3a] px-3 py-2 text-xs font-semibold text-[#ffd339] hover:bg-[#252525] sm:inline-flex">Đổi vai trò</Link>
           <Link
             id="cart-button"
             href="/cart"
@@ -144,7 +141,6 @@ export default function Header() {
             >
               {"T\u00e0i kho\u1ea3n"}
             </Link>
-            <Link href="/login?switch=1" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#ffd339] hover:bg-[#2a2a2a]">Đổi vai trò</Link>
           </nav>
         </div>
       )}

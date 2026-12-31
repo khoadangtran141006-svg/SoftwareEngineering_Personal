@@ -43,7 +43,14 @@ export default function ProfilePage() {
           <div className="flex items-center gap-4 border-b border-[#363636] bg-[#252525] p-6 sm:p-8">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ffd339] text-black"><UserRound size={25} /></div>
             <div>
-              <h2 className="text-lg font-semibold">{"Tài khoản"}</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-lg font-semibold">{"Tài khoản"}</h2>
+                {user?.role === "OWNER" && (
+                  <Link href="/staff/dashboard" className="rounded-full bg-[#ffd339] px-4 py-1.5 text-xs font-bold text-black">
+                    Tới phần Quản lý
+                  </Link>
+                )}
+              </div>
               <p className="mt-1 text-sm text-[#ffd339]/65">{user?.name ?? "Bi Kaffee customer"}</p>
               <p className="text-sm text-[#ffd339]/65">{user?.email ?? ""}</p>
               {user?.role === "STAFF" && (
