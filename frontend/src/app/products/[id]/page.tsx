@@ -639,7 +639,7 @@ export default function ProductDetailPage({
                 product.stock - quantityInCart(cartItems, product.id) <= 0 ||
                 isAddingToCart
               }
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#161616] px-6 py-4 text-sm font-semibold text-white transition-all hover:bg-[#ffd339] disabled:cursor-not-allowed disabled:opacity-80"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffd339] px-6 py-4 text-sm font-semibold text-black transition-all hover:bg-[#ffd339] disabled:cursor-not-allowed disabled:opacity-80"
             >
               {showAddedMessage ? (
                 <>

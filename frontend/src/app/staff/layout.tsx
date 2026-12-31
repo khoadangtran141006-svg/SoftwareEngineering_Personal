@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { BarChart3, ChevronLeft, ChevronRight, Coffee, LayoutDashboard, LogOut, Package, Shield, ShoppingBag, ClipboardList, KeyRound } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { fetchMe, getToken, signOut, type AuthUser } from "@/services/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -85,9 +86,9 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   const mobilePrimary=visibleLinks.filter(link=>primary.includes(link.href));
   const extras=visibleLinks.filter(link=>!primary.includes(link.href));
   return <div className="min-h-dvh bg-[#111] text-white">
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-white/10 bg-[#111]/95 px-4 backdrop-blur md:px-8"><Link href="/staff" className="flex items-center gap-2 font-bold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ffd339] text-black"><Coffee size={20}/></span>Bi Kaffee <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-[#ffd339]">{user.role === "OWNER" ? "Chủ quán" : "Nhân viên"}</span></Link><div className="flex items-center gap-3"><span className="hidden text-sm text-white/70 sm:inline">{user.name}</span><Link href="/login?switch=1" className="rounded-lg border border-white/20 p-2 text-sm" title="Đổi vai trò"><LogOut size={18}/></Link></div></header>
-    <aside className={`fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#171717]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:bottom-auto md:top-16 md:h-[calc(100dvh-4rem)] md:border-r md:border-t-0 md:py-5 md:transition-[width] md:duration-200 md:ease-in-out ${sidebarCollapsed ? "md:w-16 md:px-2" : "md:w-56 md:px-3"}`}>
-      <div className={`mb-3 hidden items-center md:flex ${sidebarCollapsed ? "justify-center" : "justify-end"}`}>
+    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-white/10 bg-[#111]/95 px-4 backdrop-blur md:px-8"><Link href="/staff" className="flex items-center gap-2 font-bold"><BrandLogo size={36}/>Bi Kaffee <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-[#ffd339]">{user.role === "OWNER" ? "Chủ quán" : "Nhân viên"}</span></Link><div className="flex items-center gap-3"><span className="hidden text-sm text-white/70 sm:inline">{user.name}</span><Link href="/login?switch=1" className="rounded-lg border border-white/20 p-2 text-sm" title="Đăng xuất" aria-label="Đăng xuất"><LogOut size={18}/></Link></div></header>
+    <aside className={`fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#171717]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:bottom-auto md:top-16 md:h-[calc(100dvh-4rem)] md:border-r md:border-t-0 md:flex md:flex-col md:py-5 md:transition-[width] md:duration-200 md:ease-in-out ${sidebarCollapsed ? "md:w-16 md:px-2" : "md:w-56 md:px-3"}`}>
+      <div className={`mb-3 hidden shrink-0 items-center md:flex ${sidebarCollapsed ? "justify-center" : "justify-end"}`}>
         <button
           type="button"
           onClick={toggleSidebar}
@@ -99,14 +100,14 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
           {sidebarCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
         </button>
       </div>
-      <nav className="hidden md:flex md:flex-col md:gap-1">
+      <nav className="hidden md:flex md:min-h-0 md:flex-1 md:flex-col md:gap-1 md:overflow-y-auto md:overscroll-contain md:[scrollbar-color:#ffd339_transparent] md:[scrollbar-width:thin]">
         {visibleLinks.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             aria-label={sidebarCollapsed ? label : undefined}
             title={sidebarCollapsed ? label : undefined}
-            className={`flex items-center rounded-xl py-3 text-sm transition ${sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3"} ${pathname === href ? "bg-[#ffd339] font-bold text-black" : "text-white/75 hover:bg-white/10"}`}
+            className={`flex shrink-0 items-center rounded-xl py-3 text-sm transition ${sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3"} ${pathname === href ? "bg-[#ffd339] font-bold text-black" : "text-white/75 hover:bg-white/10"}`}
           >
             <Icon size={19} />
             <span className={sidebarCollapsed ? "sr-only" : ""}>{label}</span>

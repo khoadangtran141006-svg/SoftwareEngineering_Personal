@@ -1,5 +1,5 @@
+import BrandLogo from "@/components/BrandLogo";
 import Link from "next/link";
-import { Coffee } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -8,9 +8,7 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ffd339] text-[#f5f5f5]">
-                <Coffee size={21} />
-              </div>
+              <BrandLogo size={40} />
 
               <div>
                 <div className="text-lg font-bold">Bi Kaffee</div>

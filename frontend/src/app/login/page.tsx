@@ -1,9 +1,10 @@
 "use client";
 
+import BrandLogo from "@/components/BrandLogo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
-import { ArrowLeft, Coffee, UserRound, ShieldCheck, Delete, KeyRound } from "lucide-react";
+import { ArrowLeft, UserRound, ShieldCheck, Delete, KeyRound } from "lucide-react";
 import { signIn, signInStaff, signOut, type AuthUser } from "@/services/auth";
 
 type Mode = "CUSTOMER" | "STAFF" | "OWNER";
@@ -84,7 +85,7 @@ function LoginContent() {
       <Link href="/" className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-[#ffd339]"><ArrowLeft size={17}/> Về trang chủ</Link>
       <section className="mt-5 rounded-[28px] border border-white/10 bg-[#1b1b1b] p-5 shadow-2xl sm:p-9">
         <header className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#ffd339] text-[#111]"><Coffee size={25}/></span>
+          <BrandLogo size={48} />
           <div><p className="text-xl font-black tracking-tight">Bi Kaffee</p><p className="text-sm text-white/65">Chọn cách đăng nhập</p></div>
         </header>
         <div className="mt-7 grid gap-3 sm:grid-cols-3" role="group" aria-label="Chọn vai trò đăng nhập">
